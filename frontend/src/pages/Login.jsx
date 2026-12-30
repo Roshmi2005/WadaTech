@@ -27,10 +27,25 @@ const Login = () => {
 
     setLoading(true);
     try {
-      if (role === "citizen") {
+      if (role === "staff") {
+        await loginStaff({ email, password });
+        navigate("/staff");
+        return;
+      }
+
+      try {
         await loginCitizen({ email, password });
         navigate("/citizen");
-      } else {
+      } catch (citizenErr) {
+        const message = getApiErrorMessage(citizenErr, "");
+        const isStaffAccount =
+          citizenErr.response?.status === 403 &&
+          /citizen accounts only/i.test(message);
+
+        if (!isStaffAccount) {
+          throw citizenErr;
+        }
+
         await loginStaff({ email, password });
         navigate("/staff");
       }
@@ -63,6 +78,11 @@ const Login = () => {
             Staff
           </button>
         </div>
+        <p className="auth-switch" style={{ marginTop: 0, marginBottom: 8 }}>
+          {role === "staff"
+            ? "Staff login for employee and admin accounts."
+            : "Citizens use this tab. Ward staff can also log in here, or switch to Staff."}
+        </p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label htmlFor="email">Email</label>
