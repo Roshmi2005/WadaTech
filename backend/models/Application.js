@@ -7,9 +7,30 @@ const APPLICATION_TYPES = [
   "Migration Certificate",
   "Recommendation Letter",
   "Character Certificate",
+  "Home Tax",
+  "Nagarita",
+  "NID",
 ];
 
 const APPLICATION_STATUS = ["Pending", "Approved", "Rejected"];
+
+const PAYMENT_STATUS = ["Unpaid", "Pending", "Paid"];
+const PAYMENT_METHODS = ["eSewa", "Khalti", "Cash"];
+
+const SERVICE_FEES = {
+  "Birth Certificate": 100,
+  "Death Certificate": 100,
+  "Marriage Certificate": 200,
+  "Migration Certificate": 150,
+  "Recommendation Letter": 50,
+  "Character Certificate": 100,
+  "Home Tax": 500,
+  "Nagarita": 50,
+  "NID": 100,
+};
+
+export const getServiceFee = (applicationType) =>
+  SERVICE_FEES[applicationType] ?? 100;
 
 const applicationSchema = new mongoose.Schema(
   {
@@ -49,6 +70,30 @@ const applicationSchema = new mongoose.Schema(
     remarks: {
       type: String,
       default: "",
+    },
+    amount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    paymentStatus: {
+      type: String,
+      enum: PAYMENT_STATUS,
+      default: "Unpaid",
+      index: true,
+    },
+    paymentMethod: {
+      type: String,
+      enum: [...PAYMENT_METHODS, ""],
+      default: "",
+    },
+    transactionId: {
+      type: String,
+      default: "",
+    },
+    paidAt: {
+      type: Date,
+      default: null,
     },
     isDeleted: {
       type: Boolean,
@@ -92,5 +137,11 @@ applicationSchema.statics.generateTrackingId = async function () {
 
 const Application = mongoose.model("Application", applicationSchema);
 
-export { APPLICATION_TYPES, APPLICATION_STATUS };
+export {
+  APPLICATION_TYPES,
+  APPLICATION_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHODS,
+  SERVICE_FEES,
+};
 export default Application;

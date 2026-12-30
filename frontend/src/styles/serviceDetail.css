@@ -127,7 +127,8 @@
 }
 
 .service-field input,
-.service-field textarea {
+.service-field textarea,
+.service-field select {
   padding: 12px 14px;
   border: 1.5px solid #e2e5f1;
   border-radius: 10px;
@@ -141,8 +142,18 @@
 }
 
 .service-field input:focus,
-.service-field textarea:focus {
+.service-field textarea:focus,
+.service-field select:focus {
   border-color: #3a4de0;
+}
+
+.service-error {
+  background: #fdeef0;
+  color: #e0334d;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 18px;
 }
 
 .service-submit-btn {
@@ -194,6 +205,52 @@
   background: #2f3fc0;
 }
 
+.payment-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.payment-method {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1.5px solid #e2e5f1;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.payment-method.active {
+  border-color: #3a4de0;
+  background: #f4f6ff;
+}
+
+.payment-method span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.payment-method small,
+.payment-demo-note {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.payment-receipt {
+  background: #e4f8ec;
+  color: #1e2a4a;
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.payment-receipt p {
+  margin: 6px 0 0;
+}
+
 /* ---------------- Track table ---------------- */
 
 .service-track-table {
@@ -223,7 +280,8 @@
   font-weight: 600;
 }
 
-.track-submitted {
+.track-submitted,
+.track-pending {
   background: #fff4e0;
   color: #b8790a;
 }

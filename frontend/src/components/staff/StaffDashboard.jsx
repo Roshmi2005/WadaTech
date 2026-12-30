@@ -1,13 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "../../styles/staffDashboard.css";
 import StaffNavbar from "./StaffNavbar";
-
-// TODO: replace with real data from your backend
-const initialRequests = [
-  { id: 1, citizenName: "Sita Sharma", service: "Birth Certificate", date: "2026-08-18", status: "Pending" },
-  { id: 2, citizenName: "Ram Thapa", service: "Marriage Certificate", date: "2026-08-19", status: "Pending" },
-  { id: 3, citizenName: "Gita Koirala", service: "Death Certificate", date: "2026-08-20", status: "Approved" },
-];
+import { getUser } from "../../utils/authStorage";
+import {
+  confirmCashPayment,
+  getStaffApplications,
+  updateStaffApplicationStatus,
+} from "../../api/services";
+import { getApiErrorMessage } from "../../api/auth";
 
 const initialPosts = [
   { id: 1, type: "notice", title: "Office closed on Sept 3", date: "2026-09-03", description: "Closed for maintenance." },
@@ -15,18 +15,59 @@ const initialPosts = [
 ];
 
 const StaffDashboard = () => {
-  const staffName = "Hari Bahadur"; // TODO: replace with logged-in staff's real name
+  const staffName = getUser()?.name || "Staff";
 
-  const [requests, setRequests] = useState(initialRequests);
+  const [requests, setRequests] = useState([]);
   const [posts, setPosts] = useState(initialPosts);
-  const [postFilter, setPostFilter] = useState("all"); // all | notice | event
-
+  const [postFilter, setPostFilter] = useState("all");
   const [form, setForm] = useState({ type: "notice", title: "", date: "", description: "" });
+  const [pendingPayments, setPendingPayments] = useState([]);
+  const [requestError, setRequestError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const [loadingRequests, setLoadingRequests] = useState(true);
 
   const pendingCount = requests.filter((r) => r.status === "Pending").length;
 
-  const updateStatus = (id, status) => {
-    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  const loadApplications = async () => {
+    const apps = await getStaffApplications();
+    setRequests(apps);
+    setPendingPayments(
+      apps.filter((app) => app.paymentMethod === "Cash" && app.paymentStatus === "Pending")
+    );
+  };
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        await loadApplications();
+      } catch (err) {
+        const message = getApiErrorMessage(err, "Could not load citizen applications.");
+        setRequestError(message);
+        setPaymentError(message);
+      } finally {
+        setLoadingRequests(false);
+      }
+    };
+    load();
+  }, []);
+
+  const handleConfirmPayment = async (id) => {
+    try {
+      await confirmCashPayment(id);
+      await loadApplications();
+    } catch (err) {
+      setPaymentError(getApiErrorMessage(err, "Could not confirm payment."));
+    }
+  };
+
+  const updateStatus = async (id, status) => {
+    try {
+      setRequestError("");
+      await updateStaffApplicationStatus(id, status);
+      await loadApplications();
+    } catch (err) {
+      setRequestError(getApiErrorMessage(err, "Could not update application."));
+    }
   };
 
   const handleFormChange = (e) => {
@@ -57,56 +98,109 @@ const StaffDashboard = () => {
         <p>You have {pendingCount} pending request{pendingCount !== 1 ? "s" : ""} to review.</p>
       </section>
 
-      {/* ---------------- Citizen Requests ---------------- */}
       <section id="requests" className="staff-section">
         <h2>Citizen Requests</h2>
+        {requestError && <p>{requestError}</p>}
 
-        <div className="staff-table-wrap">
-          <table className="staff-table">
-            <thead>
-              <tr>
-                <th>Citizen</th>
-                <th>Service</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.map((req) => (
-                <tr key={req.id}>
-                  <td>{req.citizenName}</td>
-                  <td>{req.service}</td>
-                  <td>{req.date}</td>
-                  <td>
-                    <span className={`status-badge status-${req.status.toLowerCase()}`}>
-                      {req.status}
-                    </span>
-                  </td>
-                  <td className="staff-action-cell">
-                    <button
-                      className="approve-btn"
-                      disabled={req.status === "Approved"}
-                      onClick={() => updateStatus(req.id, "Approved")}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      className="reject-btn"
-                      disabled={req.status === "Rejected"}
-                      onClick={() => updateStatus(req.id, "Rejected")}
-                    >
-                      Reject
-                    </button>
-                  </td>
+        {loadingRequests ? (
+          <p>Loading citizen applications...</p>
+        ) : requests.length === 0 ? (
+          <p>No citizen applications yet.</p>
+        ) : (
+          <div className="staff-table-wrap">
+            <table className="staff-table">
+              <thead>
+                <tr>
+                  <th>Citizen</th>
+                  <th>Service</th>
+                  <th>Tracking ID</th>
+                  <th>Date</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {requests.map((req) => (
+                  <tr key={req._id}>
+                    <td>{req.citizenId?.name || "Citizen"}</td>
+                    <td>{req.applicationType}</td>
+                    <td>{req.trackingId}</td>
+                    <td>
+                      {req.createdAt
+                        ? new Date(req.createdAt).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td>{req.paymentStatus || "Unpaid"}</td>
+                    <td>
+                      <span className={`status-badge status-${(req.status || "pending").toLowerCase()}`}>
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="staff-action-cell">
+                      <button
+                        className="approve-btn"
+                        disabled={req.status === "Approved"}
+                        onClick={() => updateStatus(req._id, "Approved")}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        className="reject-btn"
+                        disabled={req.status === "Rejected"}
+                        onClick={() => updateStatus(req._id, "Rejected")}
+                      >
+                        Reject
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
-      {/* ---------------- Notices & Events ---------------- */}
+      <section id="payments" className="staff-section">
+        <h2>Pending Cash Payments</h2>
+        {paymentError && <p>{paymentError}</p>}
+        {pendingPayments.length === 0 ? (
+          <p>No pending cash payments.</p>
+        ) : (
+          <div className="staff-table-wrap">
+            <table className="staff-table">
+              <thead>
+                <tr>
+                  <th>Citizen</th>
+                  <th>Service</th>
+                  <th>Tracking ID</th>
+                  <th>Amount</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingPayments.map((app) => (
+                  <tr key={app._id}>
+                    <td>{app.citizenId?.name || "Citizen"}</td>
+                    <td>{app.applicationType}</td>
+                    <td>{app.trackingId}</td>
+                    <td>NPR {app.amount}</td>
+                    <td>
+                      <button
+                        className="approve-btn"
+                        onClick={() => handleConfirmPayment(app._id)}
+                      >
+                        Confirm Paid
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <section id="posts" className="staff-section">
         <h2>Notices &amp; Events</h2>
 

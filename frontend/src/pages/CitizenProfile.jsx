@@ -1,24 +1,47 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import CitizenNavbar from "../components/citizen/Navbar";
-
+import { getProfile } from "../api/citizen";
+import { getUser, isAuthenticated, saveAuth, getToken } from "../utils/authStorage";
+import { getApiErrorMessage } from "../api/auth";
 import "../styles/citizenProfile.css";
 
 const CitizenProfile = () => {
-  // TODO: replace with real logged-in user data from your backend/auth
-  const user = {
-    fullName: "Person",
-    citizenshipNo: "12-34-56-78901",
-    phone: "9800000000",
-    email: "person@example.com",
-    dob: "2058-04-12 (B.S.)",
-    gender: "Female",
-    wardNo: "5",
-    municipality: "Kathmandu Metropolitan City",
-    province: "Bagmati Province",
-    address: "Tole 4, Near Ward Office",
-  };
+  const navigate = useNavigate();
+  const cached = getUser();
+  const [user, setUser] = useState(cached);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const initials = user.fullName
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      navigate("/login");
+      return;
+    }
+
+    const load = async () => {
+      try {
+        const profile = await getProfile();
+        setUser(profile);
+        saveAuth(getToken(), {
+          id: profile._id || profile.id,
+          name: profile.name,
+          email: profile.email,
+          role: profile.role,
+          profilePicture: profile.profilePicture,
+        });
+      } catch (err) {
+        setError(getApiErrorMessage(err, "Could not load profile."));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [navigate]);
+
+  const displayName = user?.name || "Citizen";
+  const initials = displayName
     .split(" ")
     .map((word) => word[0])
     .join("")
@@ -27,70 +50,49 @@ const CitizenProfile = () => {
 
   return (
     <div>
-      <CitizenNavbar userName={user.fullName} />
+      <CitizenNavbar userName={displayName} />
 
       <section className="profile-page">
-        <div className="profile-header-card">
-          <div className="profile-avatar-large">{initials}</div>
-          <div>
-            <h1 className="profile-name">{user.fullName}</h1>
-            <p className="profile-subtext">Citizen · Ward No. {user.wardNo}</p>
-          </div>
-          <button className="profile-edit-btn">Edit Profile</button>
-        </div>
+        {loading ? (
+          <p className="profile-subtext">Loading profile...</p>
+        ) : error ? (
+          <p className="profile-subtext">{error}</p>
+        ) : (
+          <>
+            <div className="profile-header-card">
+              <div className="profile-avatar-large">{initials}</div>
+              <div>
+                <h1 className="profile-name">{displayName}</h1>
+                <p className="profile-subtext">
+                  {user?.role || "citizen"} · {user?.email}
+                </p>
+              </div>
+            </div>
 
-        <div className="profile-details-grid">
-          <div className="profile-detail-card">
-            <h2>Personal Information</h2>
-            <div className="profile-detail-row">
-              <span>Full Name</span>
-              <span>{user.fullName}</span>
+            <div className="profile-details-grid">
+              <div className="profile-detail-card">
+                <h2>Account Information</h2>
+                <div className="profile-detail-row">
+                  <span>Full Name</span>
+                  <span>{user?.name}</span>
+                </div>
+                <div className="profile-detail-row">
+                  <span>Email</span>
+                  <span>{user?.email}</span>
+                </div>
+                <div className="profile-detail-row">
+                  <span>Role</span>
+                  <span>{user?.role}</span>
+                </div>
+                <div className="profile-detail-row">
+                  <span>Status</span>
+                  <span>{user?.isActive === false ? "Inactive" : "Active"}</span>
+                </div>
+              </div>
             </div>
-            <div className="profile-detail-row">
-              <span>Citizenship No.</span>
-              <span>{user.citizenshipNo}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Phone Number</span>
-              <span>{user.phone}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Email</span>
-              <span>{user.email}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Date of Birth</span>
-              <span>{user.dob}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Gender</span>
-              <span>{user.gender}</span>
-            </div>
-          </div>
-
-          <div className="profile-detail-card">
-            <h2>Ward Information</h2>
-            <div className="profile-detail-row">
-              <span>Ward No.</span>
-              <span>{user.wardNo}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Municipality</span>
-              <span>{user.municipality}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Province</span>
-              <span>{user.province}</span>
-            </div>
-            <div className="profile-detail-row">
-              <span>Address / Tole</span>
-              <span>{user.address}</span>
-            </div>
-          </div>
-        </div>
+          </>
+        )}
       </section>
-
-      
     </div>
   );
 };

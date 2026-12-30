@@ -6,11 +6,10 @@ import Events from "../components/citizen/Events";
 import Notices from "../components/citizen/Notices";
 import FAQ from "../components/home/FAQ"; // reused as-is
 import Contact from "../components/home/Contact"; // reused as-is
-import Footer from "../components/home/Footer"; // reused as-is
+import { getUser } from "../utils/authStorage";
 
 const CitizenHome = () => {
-  // TODO: replace with the logged-in user's real name from auth/session
-  const userName = "Person";
+  const userName = getUser()?.name || "Citizen";
 
   return (
     <div className="citizen-home">

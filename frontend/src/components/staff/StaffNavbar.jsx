@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { logout } from "../../api/auth";
 import logo from "../../assets/logo/logo.webp";
 import "../../styles/staffNavbar.css";
 
 const navLinks = [
   { label: "Dashboard", href: "#dashboard" },
   { label: "Requests", href: "#requests" },
+  { label: "Payments", href: "#payments" },
   { label: "Notices & Events", href: "#posts" },
 ];
 
@@ -20,8 +22,8 @@ const StaffNavbar = ({ staffName = "Staff" }) => {
     .slice(0, 2)
     .toUpperCase();
 
-  const handleLogout = () => {
-    // TODO: clear auth token / session here
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 

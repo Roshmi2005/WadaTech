@@ -7,6 +7,10 @@ import {
   trackByApplicationId,
   trackByCitizenId,
   getApplicationById,
+  payApplication,
+  listStaffApplications,
+  confirmCashPayment,
+  updateApplicationStatus,
 } from "../controllers/serviceController.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
@@ -14,6 +18,8 @@ import {
   applicationSchema,
   editApplicationSchema,
   mongoIdParamSchema,
+  paymentSchema,
+  staffApplicationStatusSchema,
 } from "../middleware/schemas.js";
 import {
   uploadMultiple,
@@ -23,10 +29,11 @@ import {
 const router = express.Router();
 
 router.use(protect);
-router.use(authorize("citizen"));
 
-// Submit & save
-router.post(
+const citizenRouter = express.Router();
+citizenRouter.use(authorize("citizen"));
+
+citizenRouter.post(
   "/applications",
   uploadMultiple("attachments", 5),
   handleUploadError,
@@ -34,7 +41,7 @@ router.post(
   submitApplication
 );
 
-router.post(
+citizenRouter.post(
   "/applications/draft",
   uploadMultiple("attachments", 5),
   handleUploadError,
@@ -42,20 +49,24 @@ router.post(
   saveApplication
 );
 
-// Citizen application history (optional ?status=&applicationType=)
-router.get("/my-applications", trackByCitizenId);
+citizenRouter.get("/my-applications", trackByCitizenId);
 
-// Track by custom tracking ID (WARD-YYYY-XXXXX)
-router.get("/track/:trackingId", trackByApplicationId);
+citizenRouter.get("/track/:trackingId", trackByApplicationId);
 
-// Single application by Mongo _id
-router.get(
+citizenRouter.get(
   "/applications/:id",
   validate(mongoIdParamSchema, "params"),
   getApplicationById
 );
 
-router.put(
+citizenRouter.post(
+  "/applications/:id/pay",
+  validate(mongoIdParamSchema, "params"),
+  validate(paymentSchema),
+  payApplication
+);
+
+citizenRouter.put(
   "/applications/:id",
   validate(mongoIdParamSchema, "params"),
   uploadMultiple("attachments", 5),
@@ -64,10 +75,28 @@ router.put(
   editApplication
 );
 
-router.delete(
+citizenRouter.delete(
   "/applications/:id",
   validate(mongoIdParamSchema, "params"),
   deleteApplication
 );
+
+const staffRouter = express.Router();
+staffRouter.use(authorize("employee", "admin"));
+staffRouter.get("/applications", listStaffApplications);
+staffRouter.put(
+  "/applications/:id/confirm-payment",
+  validate(mongoIdParamSchema, "params"),
+  confirmCashPayment
+);
+staffRouter.put(
+  "/applications/:id/status",
+  validate(mongoIdParamSchema, "params"),
+  validate(staffApplicationStatusSchema),
+  updateApplicationStatus
+);
+
+router.use("/staff", staffRouter);
+router.use(citizenRouter);
 
 export default router;

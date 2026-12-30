@@ -1,5 +1,12 @@
-import Application from "../models/Application.js";
+import Application, { getServiceFee } from "../models/Application.js";
 import Notification from "../models/Notification.js";
+
+const generateTransactionId = (method) => {
+  const prefix = method === "Khalti" ? "KHL" : method === "eSewa" ? "ESW" : "CSH";
+  return `${prefix}-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+};
+
+const walletNumberPattern = /^(97|98)\d{8}$/;
 
 /**
  * Parse details if sent as JSON string (multipart form-data).
@@ -44,12 +51,14 @@ export const submitApplication = async (req, res) => {
       details,
       attachments,
       status: "Pending",
+      amount: getServiceFee(req.body.applicationType),
+      paymentStatus: "Unpaid",
     });
 
     await Notification.create({
       citizenId: req.user._id,
       title: "Application Submitted",
-      message: `Your ${req.body.applicationType} application (${trackingId}) has been submitted and is pending review.`,
+      message: `Your ${req.body.applicationType} application (${trackingId}) has been submitted. Please complete payment of NPR ${application.amount}.`,
     });
 
     return res.status(201).json({
@@ -89,6 +98,8 @@ export const saveApplication = async (req, res) => {
       attachments,
       status: "Pending",
       remarks: "Draft / saved for later",
+      amount: getServiceFee(req.body.applicationType),
+      paymentStatus: "Unpaid",
     });
 
     return res.status(201).json({
@@ -319,6 +330,236 @@ export const getApplicationById = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Server error while fetching application",
+    });
+  }
+};
+
+/**
+ * @route   POST /api/services/applications/:id/pay
+ * @desc    Pay an application fee with eSewa, Khalti, or Cash
+ * @access  Private (citizen)
+ */
+export const payApplication = async (req, res) => {
+  try {
+    const { method, walletNumber } = req.body;
+
+    const application = await Application.findOne({
+      _id: req.params.id,
+      citizenId: req.user._id,
+      isDeleted: false,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found",
+      });
+    }
+
+    if (application.paymentStatus === "Paid") {
+      return res.status(400).json({
+        success: false,
+        message: "This application is already paid",
+      });
+    }
+
+    if (application.paymentStatus === "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Cash payment is already pending confirmation at the ward office",
+      });
+    }
+
+    if (!application.amount) {
+      application.amount = getServiceFee(application.applicationType);
+    }
+
+    if (method === "Cash") {
+      application.paymentMethod = "Cash";
+      application.paymentStatus = "Pending";
+      application.transactionId = generateTransactionId("Cash");
+      await application.save();
+
+      await Notification.create({
+        citizenId: req.user._id,
+        title: "Cash Payment Requested",
+        message: `Pay NPR ${application.amount} at the ward office for ${application.trackingId}. Bring this tracking ID.`,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Cash payment selected. Please pay at the ward office.",
+        data: { application },
+      });
+    }
+
+    if (!walletNumberPattern.test(String(walletNumber || ""))) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid 10-digit wallet number starting with 97 or 98",
+      });
+    }
+
+    application.paymentMethod = method;
+    application.paymentStatus = "Paid";
+    application.transactionId = generateTransactionId(method);
+    application.paidAt = new Date();
+    application.details = {
+      ...(application.details || {}),
+      walletNumber,
+    };
+    await application.save();
+
+    await Notification.create({
+      citizenId: req.user._id,
+      title: "Payment Successful",
+      message: `NPR ${application.amount} paid via ${method} for ${application.trackingId}. Transaction ID: ${application.transactionId}.`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `${method} payment successful`,
+      data: { application },
+    });
+  } catch (error) {
+    console.error("Pay application error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while processing payment",
+    });
+  }
+};
+
+/**
+ * @route   GET /api/services/staff/applications
+ * @desc    List applications for staff (optional paymentStatus)
+ * @access  Private (employee, admin)
+ */
+export const listStaffApplications = async (req, res) => {
+  try {
+    const filter = { isDeleted: false };
+
+    if (req.query.paymentStatus) {
+      filter.paymentStatus = req.query.paymentStatus;
+    }
+
+    if (req.query.status) {
+      filter.status = req.query.status;
+    }
+
+    const applications = await Application.find(filter)
+      .populate("citizenId", "name email")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: applications.length,
+      data: { applications },
+    });
+  } catch (error) {
+    console.error("List staff applications error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching applications",
+    });
+  }
+};
+
+/**
+ * @route   PUT /api/services/staff/applications/:id/confirm-payment
+ * @desc    Confirm a pending cash payment
+ * @access  Private (employee, admin)
+ */
+export const confirmCashPayment = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      isDeleted: false,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found",
+      });
+    }
+
+    if (application.paymentMethod !== "Cash" || application.paymentStatus !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending cash payments can be confirmed",
+      });
+    }
+
+    application.paymentStatus = "Paid";
+    application.paidAt = new Date();
+    await application.save();
+
+    await Notification.create({
+      citizenId: application.citizenId,
+      title: "Cash Payment Confirmed",
+      message: `Your cash payment of NPR ${application.amount} for ${application.trackingId} has been confirmed.`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Cash payment confirmed",
+      data: { application },
+    });
+  } catch (error) {
+    console.error("Confirm cash payment error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while confirming payment",
+    });
+  }
+};
+
+/**
+ * @route   PUT /api/services/staff/applications/:id/status
+ * @desc    Approve or reject a citizen application
+ * @access  Private (employee, admin)
+ */
+export const updateApplicationStatus = async (req, res) => {
+  try {
+    const { status, remarks } = req.body;
+
+    const application = await Application.findOne({
+      _id: req.params.id,
+      isDeleted: false,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found",
+      });
+    }
+
+    application.status = status;
+    if (remarks !== undefined) {
+      application.remarks = remarks;
+    }
+    await application.save();
+
+    await Notification.create({
+      citizenId: application.citizenId,
+      title: `Application ${status}`,
+      message: `Your ${application.applicationType} application (${application.trackingId}) has been ${status.toLowerCase()}.${
+        remarks ? ` Remarks: ${remarks}` : ""
+      }`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Application ${status.toLowerCase()}`,
+      data: { application },
+    });
+  } catch (error) {
+    console.error("Update application status error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating application status",
     });
   }
 };

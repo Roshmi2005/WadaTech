@@ -1,39 +1,41 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  loginCitizen,
+  loginStaff,
+  getApiErrorMessage,
+} from "../api/auth";
 import "../styles/auth.css";
 
 const Login = () => {
   const navigate = useNavigate();
 
-  const [role, setRole] = useState("citizen"); // "citizen" or "staff"
-  const [identifier, setIdentifier] = useState(""); // citizenship no./phone OR staff id
+  const [role, setRole] = useState("citizen");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!identifier || !password) {
+    if (!email || !password) {
       setError("Please fill in all fields.");
       return;
     }
 
     setLoading(true);
     try {
-      // TODO: replace with your real API call
-      // const res = await fetch(`/api/auth/${role}/login`, {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ identifier, password }),
-      // });
-
-      await new Promise((resolve) => setTimeout(resolve, 600)); // fake delay
-      navigate(role === "citizen" ? "/citizen/dashboard" : "/staff/dashboard");
+      if (role === "citizen") {
+        await loginCitizen({ email, password });
+        navigate("/citizen");
+      } else {
+        await loginStaff({ email, password });
+        navigate("/staff");
+      }
     } catch (err) {
-      setError("Login failed. Please check your credentials.");
+      setError(getApiErrorMessage(err, "Login failed. Please check your credentials."));
     } finally {
       setLoading(false);
     }
@@ -45,7 +47,6 @@ const Login = () => {
         <h1 className="auth-title">Welcome back</h1>
         <p className="auth-subtitle">फेरि स्वागत छ</p>
 
-        {/* Role toggle */}
         <div className="role-toggle">
           <button
             type="button"
@@ -64,15 +65,14 @@ const Login = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
-          <label htmlFor="identifier">
-            {role === "citizen" ? "Citizenship No. / Phone" : "Staff ID / Email"}
-          </label>
+          <label htmlFor="email">Email</label>
           <input
-            id="identifier"
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder={role === "citizen" ? "e.g. 98XXXXXXXX" : "e.g. WT-STAFF-0042"}
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
           />
 
           <label htmlFor="password">Password</label>
@@ -82,6 +82,7 @@ const Login = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
+            autoComplete="current-password"
           />
 
           {error && <p className="auth-error">{error}</p>}
@@ -92,7 +93,7 @@ const Login = () => {
         </form>
 
         <p className="auth-switch">
-          Don't have an account? <Link to="/register">Register</Link>
+          Don&apos;t have an account? <Link to="/register">Register</Link>
         </p>
       </div>
     </div>

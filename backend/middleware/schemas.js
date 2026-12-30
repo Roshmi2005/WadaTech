@@ -1,5 +1,9 @@
 import * as yup from "yup";
-import { APPLICATION_TYPES } from "../models/Application.js";
+import {
+  APPLICATION_TYPES,
+  APPLICATION_STATUS,
+  PAYMENT_METHODS,
+} from "../models/Application.js";
 import { COMPLAINT_CATEGORIES } from "../models/Complaint.js";
 
 const passwordRules = yup
@@ -191,6 +195,45 @@ export const feedbackSchema = yup.object({
     .trim()
     .min(5, "Message must be at least 5 characters")
     .max(2000, "Message cannot exceed 2000 characters"),
+});
+
+export const paymentSchema = yup.object({
+  method: yup
+    .string()
+    .required("Payment method is required")
+    .oneOf(PAYMENT_METHODS, `Payment method must be one of: ${PAYMENT_METHODS.join(", ")}`),
+  walletNumber: yup
+    .string()
+    .trim()
+    .when("method", {
+      is: (method) => method === "eSewa" || method === "Khalti",
+      then: (schema) =>
+        schema
+          .required("Wallet number is required")
+          .matches(/^(97|98)\d{8}$/, "Wallet number must be 10 digits starting with 97 or 98"),
+      otherwise: (schema) => schema.notRequired(),
+    }),
+  pin: yup
+    .string()
+    .when("method", {
+      is: (method) => method === "eSewa" || method === "Khalti",
+      then: (schema) =>
+        schema
+          .required("PIN is required")
+          .matches(/^\d{4}$/, "PIN must be 4 digits"),
+      otherwise: (schema) => schema.notRequired(),
+    }),
+});
+
+export const staffApplicationStatusSchema = yup.object({
+  status: yup
+    .string()
+    .required("Status is required")
+    .oneOf(
+      APPLICATION_STATUS.filter((s) => s !== "Pending"),
+      "Status must be Approved or Rejected"
+    ),
+  remarks: yup.string().trim().max(500, "Remarks cannot exceed 500 characters"),
 });
 
 export const mongoIdParamSchema = yup.object({

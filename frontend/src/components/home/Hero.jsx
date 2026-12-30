@@ -1,10 +1,10 @@
-import heroImage from "../../assets/logo/Hero.png";
+import { Link } from "react-router-dom";
+import heroImage from "../../assets/logo/hero.png";
 import "../../styles/hero.css";
 
 function Hero() {
   return (
     <section className="hero">
-
       <img
         src={heroImage}
         alt="Digital Ward Management System"
@@ -12,15 +12,14 @@ function Hero() {
       />
 
       <div className="hero-buttons">
-        <button className="explore-btn">
+        <a href="#services" className="explore-btn">
           Explore Services
-        </button>
+        </a>
 
-        <button className="citizen-btn">
+        <Link to="/login" className="citizen-btn">
           Citizen Login
-        </button>
+        </Link>
       </div>
-
     </section>
   );
 }

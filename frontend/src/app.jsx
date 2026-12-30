@@ -1,4 +1,4 @@
-import Home from "./pages/Home";
+import Home from "./pages/home";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";

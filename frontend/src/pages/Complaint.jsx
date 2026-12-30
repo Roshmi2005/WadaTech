@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import CitizenNavbar from "../components/citizen/Navbar";
-import { getAllComplaints, addComplaint } from "../utils/complaintsStore";
+import { getMyComplaints, submitComplaint } from "../api/complaints";
+import { getApiErrorMessage } from "../api/auth";
+import { getUser, isAuthenticated } from "../utils/authStorage";
 import "../styles/complaint.css";
-
-const complaintTypes = ["Inquiry", "Complaint"];
 
 const complaintCategories = [
   "Infrastructure",
@@ -16,13 +17,8 @@ const complaintCategories = [
 ];
 
 const initialForm = {
-  type: "Inquiry",
   category: "Administrative",
-  fullName: "",
-  phone: "",
-  email: "",
-  wardNo: "",
-  subject: "",
+  title: "",
   description: "",
 };
 
@@ -33,59 +29,86 @@ const statusClassMap = {
 };
 
 const Complaint = () => {
+  const navigate = useNavigate();
+  const userName = getUser()?.name || "Citizen";
   const [form, setForm] = useState(initialForm);
   const [complaints, setComplaints] = useState([]);
   const [successMessage, setSuccessMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setComplaints(getAllComplaints());
-  }, []);
+    if (!isAuthenticated()) {
+      navigate("/login");
+      return;
+    }
+
+    const load = async () => {
+      try {
+        const list = await getMyComplaints();
+        setComplaints(list);
+      } catch (err) {
+        setError(getApiErrorMessage(err, "Could not load complaints."));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [navigate]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.fullName || !form.phone || !form.subject || !form.description) {
+    setError("");
+    setSuccessMessage("");
+
+    if (!form.title || !form.description) {
+      setError("Please fill in subject and description.");
       return;
     }
 
-    addComplaint(form);
-    setComplaints(getAllComplaints());
-    setForm(initialForm);
-    setSuccessMessage("Your submission has been received. You can track its status below.");
+    setSubmitting(true);
+    try {
+      await submitComplaint({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        category: form.category,
+      });
+      const list = await getMyComplaints();
+      setComplaints(list);
+      setForm(initialForm);
+      setSuccessMessage("Your complaint has been submitted successfully.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not submit complaint."));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="complaint-page">
-      <CitizenNavbar />
+      <CitizenNavbar userName={userName} />
 
       <section className="complaint-header">
         <h1>Complaints &amp; Inquiries</h1>
         <p className="complaint-description">
-          Use this form to ask a question or raise a concern with your ward office.
-          You can track the status of your submission below.
+          Use this form to raise a concern with your ward office. You can track
+          the status of your submission below.
         </p>
       </section>
 
       <div className="complaint-content">
         <div className="complaint-panel">
-          <h2>Submit a Complaint or Inquiry</h2>
+          <h2>Submit a Complaint</h2>
           {successMessage && <p className="complaint-success">{successMessage}</p>}
+          {error && <p className="auth-error">{error}</p>}
 
           <form onSubmit={handleSubmit} className="complaint-form">
-            <div className="complaint-field">
-              <label htmlFor="type">Request Type</label>
-              <select id="type" name="type" value={form.type} onChange={handleChange}>
-                {complaintTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="complaint-field">
               <label htmlFor="category">Category</label>
               <select
@@ -102,60 +125,14 @@ const Complaint = () => {
               </select>
             </div>
 
-            <div className="complaint-field">
-              <label htmlFor="fullName">Full Name</label>
-              <input
-                id="fullName"
-                name="fullName"
-                type="text"
-                value={form.fullName}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="complaint-field">
-              <label htmlFor="phone">Phone Number</label>
-              <input
-                id="phone"
-                name="phone"
-                type="text"
-                value={form.phone}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="complaint-field">
-              <label htmlFor="email">Email (optional)</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="complaint-field">
-              <label htmlFor="wardNo">Ward No.</label>
-              <input
-                id="wardNo"
-                name="wardNo"
-                type="text"
-                value={form.wardNo}
-                onChange={handleChange}
-              />
-            </div>
-
             <div className="complaint-field complaint-field-full">
-              <label htmlFor="subject">Subject</label>
+              <label htmlFor="title">Subject</label>
               <input
-                id="subject"
-                name="subject"
+                id="title"
+                name="title"
                 type="text"
-                placeholder="Short summary of your inquiry or complaint"
-                value={form.subject}
+                placeholder="Short summary of your complaint"
+                value={form.title}
                 onChange={handleChange}
                 required
               />
@@ -167,7 +144,7 @@ const Complaint = () => {
                 id="description"
                 name="description"
                 rows={5}
-                placeholder="Describe your inquiry or complaint in detail"
+                placeholder="Describe your complaint in detail (min 10 characters)"
                 value={form.description}
                 onChange={handleChange}
                 required
@@ -175,8 +152,12 @@ const Complaint = () => {
             </div>
 
             <div className="complaint-field complaint-field-full">
-              <button type="submit" className="complaint-submit-btn">
-                Submit
+              <button
+                type="submit"
+                className="complaint-submit-btn"
+                disabled={submitting}
+              >
+                {submitting ? "Submitting..." : "Submit"}
               </button>
             </div>
           </form>
@@ -185,9 +166,11 @@ const Complaint = () => {
         <div className="complaint-panel complaint-list-panel">
           <h2>Your Submissions</h2>
 
-          {complaints.length === 0 ? (
+          {loading ? (
+            <p className="complaint-empty-state">Loading...</p>
+          ) : complaints.length === 0 ? (
             <p className="complaint-empty-state">
-              You haven't submitted anything yet.
+              You haven&apos;t submitted anything yet.
             </p>
           ) : (
             <div className="complaint-table-wrap">
@@ -195,7 +178,6 @@ const Complaint = () => {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Type</th>
                     <th>Category</th>
                     <th>Subject</th>
                     <th>Status</th>
@@ -203,15 +185,19 @@ const Complaint = () => {
                 </thead>
                 <tbody>
                   {complaints.map((complaint) => (
-                    <tr key={complaint.id}>
-                      <td>{complaint.submittedAt}</td>
-                      <td>{complaint.type}</td>
+                    <tr key={complaint._id}>
+                      <td>
+                        {complaint.createdAt
+                          ? new Date(complaint.createdAt).toLocaleDateString()
+                          : "—"}
+                      </td>
                       <td>{complaint.category}</td>
-                      <td>{complaint.subject}</td>
+                      <td>{complaint.title}</td>
                       <td>
                         <span
                           className={`complaint-status ${
-                            statusClassMap[complaint.status] || "complaint-status-pending"
+                            statusClassMap[complaint.status] ||
+                            "complaint-status-pending"
                           }`}
                         >
                           {complaint.status}

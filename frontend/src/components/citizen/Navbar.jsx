@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { logout } from "../../api/auth";
 import logo from "../../assets/logo/logo.webp";
 import "../../styles/citizenNavbar.css";
 
@@ -23,8 +24,8 @@ const CitizenNavbar = ({ userName = "Citizen" }) => {
     .slice(0, 2)
     .toUpperCase();
 
-  const handleLogout = () => {
-    // TODO: clear auth token / session here
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 
