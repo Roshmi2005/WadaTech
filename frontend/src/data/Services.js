@@ -1,5 +1,5 @@
-// This should match the "services" array already in components/home/Services.jsx.
-// If you add/edit a service there, mirror the change here too so its detail page works.
+// Single source for the services list and the service routes.
+import { slugify } from "../utils/slugify";
 
 const services = [
   {
@@ -52,5 +52,11 @@ const services = [
       "Access information and assistance for your National Identity Card services.",
   },
 ];
+
+export const servicePath = (service) =>
+  service.applicationType ? `/${slugify(service.title)}` : "/inquiries";
+
+export const findService = (slug) =>
+  services.find((service) => slugify(service.title) === slug);
 
 export default services;

@@ -14,6 +14,7 @@ if (!fs.existsSync(uploadsDir)) {
 
 const EXT = {
   "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
@@ -102,5 +103,87 @@ export const handleUploadError = (err, _req, res, next) => {
 
   next();
 };
+
+const PARTY_PHOTO_FIELDS = ["malePhoto", "femalePhoto"];
+const PARTY_DOC_FIELDS = ["maleDocuments", "femaleDocuments"];
+const PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const DOCUMENT_TYPES = [...PHOTO_TYPES, "application/pdf"];
+
+/** Identify a file from its leading bytes. */
+const sniffType = (filePath) => {
+  const head = Buffer.alloc(12);
+  const fd = fs.openSync(filePath, "r");
+  try {
+    fs.readSync(fd, head, 0, 12, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
+  if (head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
+    return "image/png";
+  if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP")
+    return "image/webp";
+  if (head.toString("latin1", 0, 5) === "%PDF-") return "application/pdf";
+  return null;
+};
+
+export const removeUploads = (paths = []) => {
+  paths.forEach((stored) =>
+    fs.rm(path.join(uploadsDir, path.basename(stored)), { force: true }, () => {})
+  );
+};
+
+const applicationUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 17 },
+  fileFilter: (req, file, cb) => {
+    if (PARTY_PHOTO_FIELDS.includes(file.fieldname)) {
+      return PHOTO_TYPES.includes(file.mimetype)
+        ? cb(null, true)
+        : cb(new Error("Photos must be JPEG, PNG or WebP images."));
+    }
+    if (PARTY_DOC_FIELDS.includes(file.fieldname)) {
+      return DOCUMENT_TYPES.includes(file.mimetype)
+        ? cb(null, true)
+        : cb(new Error("Documents must be PDF, JPEG, PNG or WebP files."));
+    }
+    return fileFilter(req, file, cb);
+  },
+}).fields([
+  { name: "attachments", maxCount: 5 },
+  ...PARTY_PHOTO_FIELDS.map((name) => ({ name, maxCount: 1 })),
+  ...PARTY_DOC_FIELDS.map((name) => ({ name, maxCount: 5 })),
+]);
+
+/** Multipart handling for applications, including per-party marriage files. */
+export const uploadApplicationFiles = (req, res, next) =>
+  applicationUpload(req, res, (err) => {
+    if (err) return handleUploadError(err, req, res, next);
+    const files = req.files || {};
+    const all = Object.values(files).flat().map((file) => file.filename);
+
+    for (const field of [...PARTY_PHOTO_FIELDS, ...PARTY_DOC_FIELDS]) {
+      for (const file of files[field] || []) {
+        const actual = sniffType(file.path);
+        const declared = file.mimetype === "image/jpg" ? "image/jpeg" : file.mimetype;
+        if (actual !== declared) {
+          removeUploads(all);
+          return res.status(400).json({
+            success: false,
+            message: `"${file.originalname}" is not a valid ${declared.split("/")[1].toUpperCase()} file.`,
+          });
+        }
+        file.mimetype = actual;
+      }
+    }
+
+    // Drop files from any request that ends in an error.
+    if (all.length) {
+      res.on("finish", () => {
+        if (res.statusCode >= 400) removeUploads(all);
+      });
+    }
+    next();
+  });
 
 export default upload;

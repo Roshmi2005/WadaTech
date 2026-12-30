@@ -1,4 +1,8 @@
 import React, { useRef } from "react";
+import { Link, useParams } from "react-router-dom";
+import { slugify } from "../../utils/slugify";
+import Breadcrumbs from "../layout/Breadcrumbs";
+import NotFound from "../../pages/NotFound";
 import "../../styles/events.css";
 
 const eventCategories = [
@@ -29,7 +33,7 @@ const Events = () => {
   };
 
   return (
-    <section id="events" className="events-section">
+    <section className="events-section">
       <p className="events-eyebrow">STAY INVOLVED</p>
       <h2 className="events-heading">Events</h2>
 
@@ -48,9 +52,9 @@ const Events = () => {
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <a href="#events" className="event-card-link">
+              <Link to={`/citizen/events/${slugify(category.title)}`} className="event-card-link">
                 View All &rarr;
-              </a>
+              </Link>
             </div>
           ))}
         </div>
@@ -60,6 +64,41 @@ const Events = () => {
         </button>
       </div>
     </section>
+  );
+};
+
+export const EventCategory = () => {
+  const { category: slug } = useParams();
+  const category = eventCategories.find((c) => slugify(c.title) === slug);
+
+  if (!category) return <NotFound standalone={false} title="Event category not found" />;
+
+  return (
+    <>
+      <div className="page-crumbs">
+        <Breadcrumbs
+          items={[
+            { label: "Home", to: "/citizen" },
+            { label: "Events", to: "/citizen/events" },
+            { label: category.title },
+          ]}
+        />
+      </div>
+      <section className="events-section">
+        <h2 className="events-heading">{category.title}</h2>
+        <div className="event-card event-card-wide">
+          <p className="event-card-desc">{category.description}</p>
+          <ul className="event-card-list">
+            {category.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <Link to="/citizen/events" className="event-card-link">
+            &larr; Back to Events
+          </Link>
+        </div>
+      </section>
+    </>
   );
 };
 

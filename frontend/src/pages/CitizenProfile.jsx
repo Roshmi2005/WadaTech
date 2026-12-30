@@ -1,24 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import CitizenNavbar from "../components/citizen/Navbar";
+import Breadcrumbs from "../components/layout/Breadcrumbs";
 import { getProfile } from "../api/citizen";
-import { getUser, isAuthenticated, saveAuth, getToken } from "../utils/authStorage";
+import { getUser, saveAuth, getToken } from "../utils/authStorage";
 import { getApiErrorMessage } from "../api/auth";
 import "../styles/citizenProfile.css";
 
 const CitizenProfile = () => {
-  const navigate = useNavigate();
   const cached = getUser();
   const [user, setUser] = useState(cached);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      navigate("/login");
-      return;
-    }
-
     const load = async () => {
       try {
         const profile = await getProfile();
@@ -38,7 +31,7 @@ const CitizenProfile = () => {
     };
 
     load();
-  }, [navigate]);
+  }, []);
 
   const displayName = user?.name || "Citizen";
   const initials = displayName
@@ -50,7 +43,9 @@ const CitizenProfile = () => {
 
   return (
     <div>
-      <CitizenNavbar userName={displayName} />
+      <div className="page-crumbs">
+        <Breadcrumbs items={[{ label: "Home", to: "/citizen" }, { label: "My Profile" }]} />
+      </div>
 
       <section className="profile-page">
         {loading ? (

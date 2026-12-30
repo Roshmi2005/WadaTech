@@ -2,48 +2,11 @@ import { useRef } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import "../../styles/services.css";
 import { Link } from "react-router-dom";
-import { slugify } from "../../utils/slugify";
+import services, { servicePath } from "../../data/Services";
 
-function Services() {
+function Services({ layout = "carousel" }) {
+  const isGrid = layout === "grid";
   const servicesRef = useRef(null);
-
-  const services = [
-    {
-      title: "Marriage Certificate",
-      description:
-        "Apply for and manage your marriage certificate through your ward office online.",
-    },
-    {
-      title: "Birth Certificate",
-      description:
-        "Register a birth and request your official birth certificate easily.",
-    },
-    {
-      title: "Death Certificate",
-      description:
-        "Submit details and apply for an official death certificate through your ward.",
-    },
-    {
-      title: "Complaints",
-      description:
-        "Submit complaints and concerns to your ward and track their progress.",
-    },
-    {
-      title: "Home Tax",
-      description:
-        "View your home tax information and make your ward tax payments online.",
-    },
-    {
-      title: "Nagarita",
-      description:
-        "Get information and assistance for citizenship registration and related ward services.",
-    },
-    {
-      title: "NID",
-      description:
-        "Access information and assistance for your National Identity Card services.",
-    },
-  ];
 
   const scrollServices = (direction) => {
     if (servicesRef.current) {
@@ -57,7 +20,7 @@ function Services() {
   };
 
   return (
-    <section className="services" id="services">
+    <section className="services">
       <div className="services-container">
 
         <div className="services-header">
@@ -67,6 +30,7 @@ function Services() {
 
         <div className="services-wrapper">
 
+          {!isGrid && (
           <button
             className="service-arrow service-arrow-left"
             onClick={() => scrollServices("left")}
@@ -74,8 +38,9 @@ function Services() {
           >
             <FaChevronLeft />
           </button>
+          )}
 
-          <div className="services-scroll" ref={servicesRef}>
+          <div className={isGrid ? "services-grid" : "services-scroll"} ref={servicesRef}>
             {services.map((service, index) => (
               <div className="service-item" key={index}>
 
@@ -83,7 +48,7 @@ function Services() {
 
                 <p>{service.description}</p>
 
-              <Link to={`/citizen/services/${slugify(service.title)}`}>
+              <Link to={servicePath(service)}>
   View Service →
 </Link>
 
@@ -91,6 +56,7 @@ function Services() {
             ))}
           </div>
 
+          {!isGrid && (
           <button
             className="service-arrow service-arrow-right"
             onClick={() => scrollServices("right")}
@@ -98,6 +64,7 @@ function Services() {
           >
             <FaChevronRight />
           </button>
+          )}
 
         </div>
 

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { redirectAfterLogin } from "../utils/routes";
 import {
   loginCitizen,
   loginStaff,
@@ -9,8 +10,11 @@ import "../styles/auth.css";
 
 const Login = () => {
   const navigate = useNavigate();
+  const from = useLocation().state?.from;
+  const goNext = ({ user }) =>
+    navigate(redirectAfterLogin(user?.role, from), { replace: true });
 
-  const [role, setRole] = useState("citizen");
+  const [role, setRole] = useState(/^\/(staff|admin)/.test(from || "") ? "staff" : "citizen");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,14 +32,12 @@ const Login = () => {
     setLoading(true);
     try {
       if (role === "staff") {
-        await loginStaff({ email, password });
-        navigate("/staff");
+        goNext(await loginStaff({ email, password }));
         return;
       }
 
       try {
-        await loginCitizen({ email, password });
-        navigate("/citizen");
+        goNext(await loginCitizen({ email, password }));
       } catch (citizenErr) {
         const message = getApiErrorMessage(citizenErr, "");
         const isStaffAccount =
@@ -46,8 +48,7 @@ const Login = () => {
           throw citizenErr;
         }
 
-        await loginStaff({ email, password });
-        navigate("/staff");
+        goNext(await loginStaff({ email, password }));
       }
     } catch (err) {
       setError(getApiErrorMessage(err, "Login failed. Please check your credentials."));
@@ -113,7 +114,10 @@ const Login = () => {
         </form>
 
         <p className="auth-switch">
-          Don&apos;t have an account? <Link to="/register">Register</Link>
+          Don&apos;t have an account? <Link to="/register" state={{ from }}>Register</Link>
+        </p>
+        <p className="auth-switch">
+          <Link to="/">&larr; Back to Home</Link>
         </p>
       </div>
     </div>

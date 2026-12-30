@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "seed": "node scripts/seedStaff.js"
+    "seed": "node scripts/seedStaff.js",
+    "migrate:birth": "node scripts/migrateBirthDetails.js"
   },
   "keywords": [
     "ward",

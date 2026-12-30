@@ -46,7 +46,8 @@
   overflow-x: auto;
 }
 
-.service-tabs button {
+.service-tabs a {
+  text-decoration: none;
   border: none;
   background: none;
   padding: 16px 18px;
@@ -58,7 +59,7 @@
   white-space: nowrap;
 }
 
-.service-tabs button.active {
+.service-tabs a.active {
   color: #3a4de0;
   border-bottom-color: #3a4de0;
 }

@@ -130,6 +130,30 @@ export const editApplicationSchema = yup.object({
     .oneOf(APPLICATION_TYPES, `Application type must be one of: ${APPLICATION_TYPES.join(", ")}`),
 });
 
+/** One party (male or female) of a marriage certificate application. */
+export const marriagePartySchema = (label, draft = false) => {
+  const need = (schema, message) => (draft ? schema.optional() : schema.required(message));
+  const text = () =>
+    yup.string().trim().transform((value) => (value === "" ? undefined : value));
+
+  return yup.object({
+    fullName: need(text(), `${label} full name is required`)
+      .min(2, `${label} full name must be at least 2 characters`)
+      .max(100, `${label} full name cannot exceed 100 characters`),
+    citizenNo: need(text(), `${label} citizenship number is required`).matches(
+      /^[0-9][0-9/ -]{2,28}[0-9]$/,
+      `${label} citizenship number must be 4-30 characters using digits, "-", "/" or spaces`
+    ),
+    phone: need(text(), `${label} phone is required`).matches(
+      /^(97|98)\d{8}$/,
+      `${label} phone must be 10 digits starting with 97 or 98`
+    ),
+    email: need(text().lowercase(), `${label} email is required`)
+      .email(`${label} email is invalid`)
+      .matches(/^\S+@\S+\.\S+$/, `${label} email is invalid`),
+  });
+};
+
 export const complaintSchema = yup.object({
   title: yup
     .string()

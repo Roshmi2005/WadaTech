@@ -1,5 +1,19 @@
 import Application, { getServiceFee } from "../models/Application.js";
 import Notification from "../models/Notification.js";
+import User from "../models/User.js";
+import { removeUploads } from "../middleware/uploadMiddleware.js";
+import {
+  MARRIAGE,
+  hasMarriageParties,
+  marriageFilePaths,
+  sanitizeDetails,
+} from "../utils/applicationDetails.js";
+import {
+  buildMarriageDetails,
+  hasPartyFiles,
+  isStructuredMarriage,
+  validationFailure,
+} from "../utils/marriageApplication.js";
 
 const generateTransactionId = (method) => {
   const prefix = method === "Khalti" ? "KHL" : method === "eSewa" ? "ESW" : "CSH";
@@ -22,6 +36,28 @@ const parseDetails = (details) => {
   return details;
 };
 
+const genericAttachments = (files = {}) =>
+  (files.attachments || []).map((f) => `/uploads/${f.filename}`);
+
+const misplacedFiles = [
+  { field: "files", message: "Party photos and documents are only for marriage certificates" },
+];
+
+const prepareNewApplication = async (req, details, draft) => {
+  const { applicationType } = req.body;
+  const files = req.files || {};
+  const attachments = genericAttachments(files);
+
+  if (applicationType !== MARRIAGE) {
+    if (hasPartyFiles(files)) return { errors: misplacedFiles };
+    return { details: sanitizeDetails(applicationType, details), attachments };
+  }
+
+  const built = await buildMarriageDetails({ details, files, draft });
+  if (built.errors.length) return { errors: built.errors };
+  return { details: built.details, attachments: [...attachments, ...built.paths] };
+};
+
 /**
  * @route   POST /api/services/applications
  * @desc    Submit a new citizen service application
@@ -38,18 +74,17 @@ export const submitApplication = async (req, res) => {
       });
     }
 
-    const trackingId = await Application.generateTrackingId();
+    const prepared = await prepareNewApplication(req, details, false);
+    if (prepared.errors) return validationFailure(res, prepared.errors);
 
-    const attachments = req.files
-      ? req.files.map((f) => `/uploads/${f.filename}`)
-      : [];
+    const trackingId = await Application.generateTrackingId();
 
     const application = await Application.create({
       citizenId: req.user._id,
       applicationType: req.body.applicationType,
       trackingId,
-      details,
-      attachments,
+      details: prepared.details,
+      attachments: prepared.attachments,
       status: "Pending",
       amount: getServiceFee(req.body.applicationType),
       paymentStatus: "Unpaid",
@@ -84,18 +119,17 @@ export const saveApplication = async (req, res) => {
   try {
     const details = parseDetails(req.body.details) || {};
 
-    const trackingId = await Application.generateTrackingId();
+    const prepared = await prepareNewApplication(req, details, true);
+    if (prepared.errors) return validationFailure(res, prepared.errors);
 
-    const attachments = req.files
-      ? req.files.map((f) => `/uploads/${f.filename}`)
-      : [];
+    const trackingId = await Application.generateTrackingId();
 
     const application = await Application.create({
       citizenId: req.user._id,
       applicationType: req.body.applicationType,
       trackingId,
-      details,
-      attachments,
+      details: prepared.details,
+      attachments: prepared.attachments,
       status: "Pending",
       remarks: "Draft / saved for later",
       amount: getServiceFee(req.body.applicationType),
@@ -143,28 +177,57 @@ export const editApplication = async (req, res) => {
       });
     }
 
+    let details = application.details || {};
     if (req.body.details !== undefined) {
-      const details = parseDetails(req.body.details);
+      details = parseDetails(req.body.details);
       if (!details || typeof details !== "object" || Array.isArray(details)) {
         return res.status(400).json({
           success: false,
           message: "Details must be a valid object",
         });
       }
-      application.details = details;
+    }
+
+    const files = req.files || {};
+    const nextType = req.body.applicationType || application.applicationType;
+    const wasStructured = isStructuredMarriage(application);
+    const typeChanged = nextType !== application.applicationType;
+    let attachments = [...application.attachments, ...genericAttachments(files)];
+    let removed = [];
+
+    if (wasStructured && typeChanged) {
+      return validationFailure(res, [
+        { field: "applicationType", message: "A marriage application cannot change service type" },
+      ]);
+    }
+
+    const needsParties =
+      nextType === MARRIAGE &&
+      (wasStructured || typeChanged || hasMarriageParties(details) || hasPartyFiles(files));
+
+    if (needsParties) {
+      const existing = wasStructured ? application.details : null;
+      const built = await buildMarriageDetails({ details, files, existing });
+      if (built.errors.length) return validationFailure(res, built.errors);
+      const oldPaths = existing ? marriageFilePaths(existing) : [];
+      attachments = [...attachments.filter((a) => !oldPaths.includes(a)), ...built.paths];
+      removed = built.removed;
+      details = built.details;
+    } else if (hasPartyFiles(files)) {
+      return validationFailure(res, misplacedFiles);
     }
 
     if (req.body.applicationType) {
-      application.applicationType = req.body.applicationType;
-      application.amount = getServiceFee(req.body.applicationType);
+      application.applicationType = nextType;
+      application.amount = getServiceFee(nextType);
     }
 
-    if (req.files?.length) {
-      const newFiles = req.files.map((f) => `/uploads/${f.filename}`);
-      application.attachments = [...application.attachments, ...newFiles];
-    }
+    application.details = sanitizeDetails(nextType, details);
+    application.markModified("details");
+    application.attachments = attachments;
 
     await application.save();
+    removeUploads(removed);
 
     return res.status(200).json({
       success: true,
@@ -573,5 +636,48 @@ export const updateApplicationStatus = async (req, res) => {
       success: false,
       message: "Server error while updating application status",
     });
+  }
+};
+
+/**
+ * @route   GET /api/services/staff/applications/:id
+ * @desc    Get one application for review
+ * @access  Private (employee, admin)
+ */
+export const getStaffApplication = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      isDeleted: false,
+    }).populate("citizenId", "name email");
+
+    if (!application) {
+      return res.status(404).json({ success: false, message: "Application not found" });
+    }
+
+    return res.status(200).json({ success: true, data: { application } });
+  } catch (error) {
+    console.error("Get staff application error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching application",
+    });
+  }
+};
+
+/**
+ * @route   GET /api/services/staff/users
+ * @desc    List registered accounts
+ * @access  Private (admin)
+ */
+export const listUsers = async (_req, res) => {
+  try {
+    const users = await User.find()
+      .select("name email role isActive createdAt")
+      .sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, count: users.length, data: { users } });
+  } catch (error) {
+    console.error("List users error:", error);
+    return res.status(500).json({ success: false, message: "Server error while fetching users" });
   }
 };

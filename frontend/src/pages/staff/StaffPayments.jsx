@@ -1,0 +1,59 @@
+import { Link } from "react-router-dom";
+import { StaffPage } from "../../components/staff/StaffShared";
+import { isPendingCash, useStaffApplications, useStaffArea } from "../../components/staff/useStaff";
+import { confirmCashPayment } from "../../api/services";
+
+const StaffPayments = () => {
+  const { base } = useStaffArea();
+  const { applications, error, loading, run } = useStaffApplications();
+  const pending = applications.filter(isPendingCash);
+
+  return (
+    <StaffPage title="Pending Cash Payments">
+      {error && <p className="service-error">{error}</p>}
+      {loading ? (
+        <p>Loading payments...</p>
+      ) : pending.length === 0 ? (
+        <p>No pending cash payments.</p>
+      ) : (
+        <div className="staff-table-wrap">
+          <table className="staff-table">
+            <thead>
+              <tr>
+                <th>Citizen</th>
+                <th>Service</th>
+                <th>Tracking ID</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pending.map((app) => (
+                <tr key={app._id}>
+                  <td>{app.citizenId?.name || "Citizen"}</td>
+                  <td>{app.applicationType}</td>
+                  <td>
+                    <Link to={`${base}/requests/${app._id}`} className="text-link">
+                      {app.trackingId}
+                    </Link>
+                  </td>
+                  <td>NPR {app.amount}</td>
+                  <td>
+                    <button
+                      className="approve-btn"
+                      onClick={() => run(() => confirmCashPayment(app._id), "Could not confirm payment.")}
+                    >
+                      Confirm Paid
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </StaffPage>
+  );
+};
+
+export default StaffPayments;

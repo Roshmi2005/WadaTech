@@ -1,17 +1,27 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { getUser } from "../../utils/authStorage";
+import { homeFor } from "../../utils/routes";
 import { logout } from "../../api/auth";
 import logo from "../../assets/logo/logo.webp";
 import "../../styles/staffNavbar.css";
 
 const navLinks = [
-  { label: "Dashboard", href: "#dashboard" },
-  { label: "Requests", href: "#requests" },
-  { label: "Payments", href: "#payments" },
-  { label: "Notices & Events", href: "#posts" },
+  { label: "Dashboard", path: "" },
+  { label: "Requests", path: "/requests" },
+  { label: "Payments", path: "/payments" },
+  { label: "Notices & Events", path: "/posts" },
+  { label: "Users", path: "/users", adminOnly: true },
 ];
 
-const StaffNavbar = ({ staffName = "Staff" }) => {
+const StaffNavbar = () => {
+  const user = getUser();
+  const staffName = user?.name || "Staff";
+  const home = homeFor(user?.role);
+  const profile = `${home}/profile`;
+  const links = navLinks
+    .filter((l) => !l.adminOnly || user?.role === "admin")
+    .map((l) => ({ label: l.label, to: home + l.path, end: !l.path }));
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
 
@@ -24,20 +34,26 @@ const StaffNavbar = ({ staffName = "Staff" }) => {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   return (
     <nav className="staff-navbar">
-      <a href="#dashboard" className="staff-navbar-logo">
+      <Link to={home} className="staff-navbar-logo">
         <img src={logo} alt="WadaTech logo" className="staff-logo-img" />
         <span>WadaTech</span>
-      </a>
+      </Link>
 
       <ul className="staff-navbar-links">
-        {navLinks.map((link) => (
-          <li key={link.href}>
-            <a href={link.href}>{link.label}</a>
+        {links.map((link) => (
+          <li key={link.to}>
+            <NavLink
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              {link.label}
+            </NavLink>
           </li>
         ))}
       </ul>
@@ -53,7 +69,7 @@ const StaffNavbar = ({ staffName = "Staff" }) => {
         {showMenu && (
           <div className="staff-profile-dropdown">
             <p className="staff-profile-name">{staffName}</p>
-            <button onClick={() => navigate("/staff/profile")}>My Profile</button>
+            <button onClick={() => { setShowMenu(false); navigate(profile); }}>My Profile</button>
             <button onClick={handleLogout}>Logout</button>
           </div>
         )}

@@ -12,9 +12,9 @@ function Hero() {
       />
 
       <div className="hero-buttons">
-        <a href="#services" className="explore-btn">
+        <Link to="/services" className="explore-btn">
           Explore Services
-        </a>
+        </Link>
 
         <Link to="/login" className="citizen-btn">
           Citizen Login

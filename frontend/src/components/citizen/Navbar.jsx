@@ -1,19 +1,30 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { getUser } from "../../utils/authStorage";
+import services, { servicePath } from "../../data/Services";
 import { logout } from "../../api/auth";
 import logo from "../../assets/logo/logo.webp";
 import "../../styles/citizenNavbar.css";
 
 const navLinks = [
-  { label: "Home", href: "#home" },
-  { label: "Services", href: "#services" },
-  { label: "Events", href: "#events" },
-  { label: "Notices", href: "#notices" },
-  { label: "FAQ", href: "#faq" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", to: "/citizen" },
+  { label: "Services", to: "/citizen/services" },
+  { label: "Events", to: "/citizen/events" },
+  { label: "Notices", to: "/citizen/notices" },
+  { label: "FAQ", to: "/citizen/faq" },
+  { label: "Contact", to: "/citizen/contact" },
+  { label: "Inquiries", to: "/inquiries" },
 ];
 
-const CitizenNavbar = ({ userName = "Citizen" }) => {
+const servicePaths = services.filter((s) => s.applicationType).map(servicePath);
+
+const CitizenNavbar = () => {
+  const userName = getUser()?.name || "Citizen";
+  const { pathname } = useLocation();
+  const inService = servicePaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const links = navLinks.map((l) => ({ ...l, end: l.to === "/citizen" }));
+  const home = "/citizen";
+  const profile = "/citizen/profile";
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
 
@@ -26,24 +37,28 @@ const CitizenNavbar = ({ userName = "Citizen" }) => {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   return (
     <nav className="citizen-navbar">
-      <a href="#home" className="citizen-navbar-logo">
+      <Link to={home} className="citizen-navbar-logo">
         <img src={logo} alt="WadaTech logo" className="citizen-logo-img" />
         <span>WadaTech</span>
-      </a>
+      </Link>
 
       <ul className="citizen-navbar-links">
-        {navLinks.map((link) => (
-          <li key={link.href}>
-            <a href={link.href}>{link.label}</a>
+        {links.map((link) => (
+          <li key={link.to}>
+            <NavLink
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => (isActive || (link.to === "/citizen/services" && inService) ? "active" : "")}
+            >
+              {link.label}
+            </NavLink>
           </li>
         ))}
-        <li><Link to="/inquiries">Inquiries</Link></li>
-
       </ul>
 
       <div className="citizen-navbar-profile">
@@ -57,7 +72,7 @@ const CitizenNavbar = ({ userName = "Citizen" }) => {
         {showMenu && (
           <div className="citizen-profile-dropdown">
             <p className="citizen-profile-name">{userName}</p>
-            <button onClick={() => navigate("/citizen/profile")}>My Profile</button>
+            <button onClick={() => { setShowMenu(false); navigate(profile); }}>My Profile</button>
             <button onClick={handleLogout}>Logout</button>
           </div>
         )}

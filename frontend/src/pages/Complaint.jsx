@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import CitizenNavbar from "../components/citizen/Navbar";
+import Breadcrumbs from "../components/layout/Breadcrumbs";
 import { getMyComplaints, submitComplaint } from "../api/complaints";
 import { getApiErrorMessage } from "../api/auth";
-import { getUser, isAuthenticated } from "../utils/authStorage";
 import "../styles/complaint.css";
 
 const complaintCategories = [
@@ -29,8 +27,6 @@ const statusClassMap = {
 };
 
 const Complaint = () => {
-  const navigate = useNavigate();
-  const userName = getUser()?.name || "Citizen";
   const [form, setForm] = useState(initialForm);
   const [complaints, setComplaints] = useState([]);
   const [successMessage, setSuccessMessage] = useState("");
@@ -39,11 +35,6 @@ const Complaint = () => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      navigate("/login");
-      return;
-    }
-
     const load = async () => {
       try {
         const list = await getMyComplaints();
@@ -56,7 +47,7 @@ const Complaint = () => {
     };
 
     load();
-  }, [navigate]);
+  }, []);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -92,9 +83,8 @@ const Complaint = () => {
 
   return (
     <div className="complaint-page">
-      <CitizenNavbar userName={userName} />
-
       <section className="complaint-header">
+        <Breadcrumbs items={[{ label: "Home", to: "/citizen" }, { label: "Inquiries" }]} />
         <h1>Complaints &amp; Inquiries</h1>
         <p className="complaint-description">
           Use this form to raise a concern with your ward office. You can track

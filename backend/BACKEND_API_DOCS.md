@@ -644,6 +644,25 @@ All routes require **Bearer JWT** + role **`citizen`**.
 
 Also creates a notification for the citizen.
 
+**Birth Certificate:** citizenship number fields in `details` are dropped on write and hidden in responses. `npm run migrate:birth` optionally removes them from stored records.
+
+**Marriage Certificate:** submit as multipart. `details` is a JSON string:
+
+```json
+{
+  "male":   { "fullName": "Ram Sharma", "citizenNo": "12-01-75-01234", "phone": "9812345678", "email": "ram@example.com" },
+  "female": { "fullName": "Sita Thapa", "citizenNo": "12-01-76-04321", "phone": "9812345679", "email": "sita@example.com" },
+  "details": "Optional notes"
+}
+```
+
+| File field | Rules |
+|--|--|
+| `malePhoto`, `femalePhoto` | Required (optional for drafts). JPEG, PNG, WebP, max 5 MB |
+| `maleDocuments`, `femaleDocuments` | Optional, up to 5 each. PDF, JPEG, PNG, WebP, max 5 MB |
+
+Stored parties include `photo` and `documents` as `{ path, name, mimeType, size }`. On edit, a new photo replaces the old one, `documents` in the request lists the stored paths to keep, and uploaded documents are appended.
+
 ---
 
 #### Save Draft Application
@@ -755,6 +774,19 @@ Optional multipart `attachments` to append files.
   "message": "Application deleted successfully"
 }
 ```
+
+---
+
+#### Application Files and Staff Review
+
+| Method / URL | Access |
+|--|--|
+| `GET /api/services/applications/:id/files/:name` | Owner, employee, admin |
+| `GET /api/services/staff/applications` | Employee, admin |
+| `GET /api/services/staff/applications/:id` | Employee, admin |
+| `PUT /api/services/staff/applications/:id/status` | Employee, admin |
+| `PUT /api/services/staff/applications/:id/confirm-payment` | Employee, admin |
+| `GET /api/services/staff/users` | Admin |
 
 ---
 
@@ -1104,6 +1136,9 @@ The `User.role` enum already includes `"superadmin"` for Member 2 integration. A
 | GET | `/api/services/applications/:id` | Private (citizen) |
 | PUT | `/api/services/applications/:id` | Private (citizen) |
 | DELETE | `/api/services/applications/:id` | Private (citizen) |
+| GET | `/api/services/applications/:id/files/:name` | Private (owner or staff) |
+| GET | `/api/services/staff/applications/:id` | Private (employee, admin) |
+| GET | `/api/services/staff/users` | Private (admin) |
 | POST | `/api/complaints` | Private (citizen) |
 | GET | `/api/complaints` | Private (citizen) |
 | GET | `/api/complaints/:id` | Private (citizen) |

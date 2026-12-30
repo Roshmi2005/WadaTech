@@ -21,7 +21,7 @@ const notices = [
 
 const Notices = () => {
   return (
-    <section id="notices" className="notices-section">
+    <section className="notices-section">
       <p className="notices-eyebrow">STAY UPDATED</p>
       <h2 className="notices-heading">Notices</h2>
 

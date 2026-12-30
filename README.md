@@ -13,6 +13,7 @@ The repository contains:
 
 - Register and log in
 - View ward services and submit applications
+- Apply for a marriage certificate with separate Male and Female details, photos, and documents
 - Pay fees with eSewa, Khalti, or cash at the ward office
 - Track application status and payment status
 - Submit and track complaints
@@ -21,9 +22,11 @@ The repository contains:
 ### Staff (employee / admin)
 
 - Log in to the staff dashboard
-- View real citizen applications
+- Search, review, print, and export citizen applications
+- Preview and download uploaded photos and documents
 - Approve or reject applications
 - Confirm pending cash payments
+- Admins also see collected fees and a list of registered users
 
 ### Backend
 
@@ -61,6 +64,8 @@ WadaTech/
 │   ├── models/               # Mongoose schemas
 │   ├── routes/               # API routes
 │   ├── scripts/seedStaff.js  # Create employee/admin test accounts
+│   ├── scripts/migrateBirthDetails.js # Optional cleanup of old birth records
+│   ├── utils/                # Certificate rules and email
 │   ├── uploads/              # Uploaded files
 │   └── .env                  # Server, database, JWT, email
 └── README.md
@@ -145,7 +150,7 @@ Frontend: [http://localhost:5173](http://localhost:5173)
 
 Citizens register from the Register page. Passwords must be at least 8 characters and include uppercase, lowercase, a number, and a special character. Example: `Citizen@123`.
 
-Staff can log in from the Login page. Click **Staff**, or enter staff credentials on the Citizen tab; the app detects staff accounts and opens `/staff`.
+Staff can log in from the Login page. Click **Staff**, or enter staff credentials on the Citizen tab; the app detects staff accounts and opens `/staff` (employee) or `/admin` (admin).
 
 ## How to use
 
@@ -165,9 +170,14 @@ Cash payments stay **Pending** until staff confirm them.
 ### Staff flow
 
 1. Log in as employee or admin
-2. Open `/staff`
-3. In **Citizen Requests**, approve or reject applications
-4. In **Pending Cash Payments**, confirm cash payments
+2. Employees land on `/staff` and admins on `/admin`
+3. In **Requests**, click **Review** to see the full application and its files, then approve or reject it
+4. In **Payments**, confirm cash payments
+
+## Certificates
+
+- **Birth Certificate** applications do not collect a citizenship number. The API ignores that field on new submissions and hides it on older records. To delete it permanently from the database, run `npm run migrate:birth` in `backend/`.
+- **Marriage Certificate** applications require a full name, citizenship number, phone, email, and photo for both the male and female applicant. Each may attach up to 5 PDF or image documents. Citizens can edit the application and replace files while it is pending and unpaid.
 
 ## Service fees (NPR)
 
@@ -185,13 +195,21 @@ Cash payments stay **Pending** until staff confirm them.
 | Path | Page |
 |---|---|
 | `/` | Public home |
+| `/services`, `/contact`, `/faq` | Public pages |
 | `/login` | Login |
 | `/register` | Citizen registration |
 | `/citizen` | Citizen home |
 | `/citizen/profile` | Citizen profile |
-| `/citizen/services/:serviceId` | Service apply, pay, and track |
+| `/citizen/services`, `/citizen/events`, `/citizen/notices`, `/citizen/faq`, `/citizen/contact` | Citizen pages |
+| `/citizen/events/:category` | Event category |
+| `/birth-certificate`, `/marriage-certificate`, `/death-certificate`, `/home-tax`, `/nagarita`, `/nid` | Service instructions |
+| `/<service>/apply`, `/<service>/payment`, `/<service>/track`, `/<service>/track/:id` | Apply, pay, track, and view an application |
 | `/inquiries` | Complaints |
-| `/staff` | Staff dashboard |
+| `/staff`, `/staff/requests`, `/staff/requests/:id`, `/staff/payments`, `/staff/posts`, `/staff/profile` | Employee area |
+| `/admin/...` | Admin area with the same pages, plus `/admin/users` |
+| Any other path | 404 page |
+
+Old `/citizen/services/:serviceId` links and section anchors redirect to the matching page. When deploying, configure the web server to serve `index.html` for every frontend path.
 
 ## Main API routes
 
@@ -217,4 +235,4 @@ More backend detail is in `backend/BACKEND_API_DOCS.md`.
 
 - Start MongoDB before the backend. If MongoDB is stopped, the API exits with `ECONNREFUSED 127.0.0.1:27017`.
 - Do not commit `.env` files or database passwords.
-- Uploaded files are stored in `backend/uploads` and served from `/uploads`.
+- Uploaded files are stored in `backend/uploads` and served only to the owner and staff through `/api/services/applications/:id/files/:name`.

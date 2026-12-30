@@ -14,6 +14,8 @@ import {
   listStaffApplications,
   confirmCashPayment,
   updateApplicationStatus,
+  getStaffApplication,
+  listUsers,
 } from "../controllers/serviceController.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
@@ -24,10 +26,7 @@ import {
   paymentSchema,
   staffApplicationStatusSchema,
 } from "../middleware/schemas.js";
-import {
-  uploadMultiple,
-  handleUploadError,
-} from "../middleware/uploadMiddleware.js";
+import { uploadApplicationFiles } from "../middleware/uploadMiddleware.js";
 
 const router = express.Router();
 
@@ -38,16 +37,14 @@ citizenRouter.use(authorize("citizen"));
 
 citizenRouter.post(
   "/applications",
-  uploadMultiple("attachments", 5),
-  handleUploadError,
+  uploadApplicationFiles,
   validate(applicationSchema),
   submitApplication
 );
 
 citizenRouter.post(
   "/applications/draft",
-  uploadMultiple("attachments", 5),
-  handleUploadError,
+  uploadApplicationFiles,
   validate(applicationSchema),
   saveApplication
 );
@@ -72,8 +69,7 @@ citizenRouter.post(
 citizenRouter.put(
   "/applications/:id",
   validate(mongoIdParamSchema, "params"),
-  uploadMultiple("attachments", 5),
-  handleUploadError,
+  uploadApplicationFiles,
   validate(editApplicationSchema),
   editApplication
 );
@@ -87,6 +83,8 @@ citizenRouter.delete(
 const staffRouter = express.Router();
 staffRouter.use(authorize("employee", "admin"));
 staffRouter.get("/applications", listStaffApplications);
+staffRouter.get("/applications/:id", validate(mongoIdParamSchema, "params"), getStaffApplication);
+staffRouter.get("/users", authorize("admin"), listUsers);
 staffRouter.put(
   "/applications/:id/confirm-payment",
   validate(mongoIdParamSchema, "params"),
@@ -108,7 +106,10 @@ router.get("/applications/:id/files/:name", async (req, res, next) => {
     const doc = mongoose.isValidObjectId(id) && (await Application.findById(id));
     const allowed =
       doc && (doc.citizenId.equals(req.user._id) || ["employee", "admin"].includes(req.user.role));
-    if (!allowed || !doc.attachments.includes(`/uploads/${name}`)) return res.sendStatus(404);
+    if (!allowed || doc.isDeleted || !doc.attachments.includes(`/uploads/${name}`))
+      return res.sendStatus(404);
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Cache-Control", "private, no-store");
     res.sendFile(name, { root: fileURLToPath(new URL("../uploads", import.meta.url)) });
   } catch (err) {
     next(err);

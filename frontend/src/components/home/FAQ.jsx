@@ -43,7 +43,7 @@ function FAQ() {
   };
 
   return (
-    <section className="faq-section" id="faq">
+    <section className="faq-section">
       <div className="faq-heading">
         <h2>FAQ</h2>
         <p>All your questions answered!</p>

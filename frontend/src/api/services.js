@@ -14,6 +14,42 @@ export const submitApplication = async ({ applicationType, details }) => {
   return data.data.application;
 };
 
+const multipart = { headers: { "Content-Type": "multipart/form-data" } };
+
+export const submitApplicationWithFiles = async (formData) => {
+  const { data } = await api.post("/api/services/applications", formData, multipart);
+  return data.data.application;
+};
+
+export const updateApplicationWithFiles = async (id, formData) => {
+  const { data } = await api.put(`/api/services/applications/${id}`, formData, multipart);
+  return data.data.application;
+};
+
+export const getApplication = async (id) => {
+  const { data } = await api.get(`/api/services/applications/${id}`);
+  return data.data.application;
+};
+
+export const getStaffApplication = async (id) => {
+  const { data } = await api.get(`/api/services/staff/applications/${id}`);
+  return data.data.application;
+};
+
+export const getUsers = async () => {
+  const { data } = await api.get("/api/services/staff/users");
+  return data.data.users;
+};
+
+/** Attachments are private, so they are fetched with the auth header. */
+export const getApplicationFile = async (id, path) => {
+  const name = encodeURIComponent(path.split("/").pop());
+  const { data } = await api.get(`/api/services/applications/${id}/files/${name}`, {
+    responseType: "blob",
+  });
+  return data;
+};
+
 export const payApplication = async (id, payload) => {
   const { data } = await api.post(`/api/services/applications/${id}/pay`, payload);
   return data;

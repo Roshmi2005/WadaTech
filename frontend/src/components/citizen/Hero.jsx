@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import heroImage from "../../assets/logo/citizen.jpg";
 import "../../styles/citizenHero.css";
 
@@ -16,12 +17,12 @@ const CitizenHero = ({ userName = "Citizen", noticeCount = 3, eventCount = 2 }) 
         <p className="citizen-hero-np">वडा कार्यालयमा तपाईंलाई स्वागत छ</p>
 
         <div className="citizen-hero-highlights">
-          <a href="#notices" className="citizen-highlight-pill">
+          <Link to="/citizen/notices" className="citizen-highlight-pill">
             🔔 {noticeCount} New Notices
-          </a>
-          <a href="#events" className="citizen-highlight-pill">
+          </Link>
+          <Link to="/citizen/events" className="citizen-highlight-pill">
             📅 {eventCount} Upcoming Events
-          </a>
+          </Link>
         </div>
       </div>
     </section>

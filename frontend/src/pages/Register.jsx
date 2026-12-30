@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { redirectAfterLogin } from "../utils/routes";
 import { registerCitizen, getApiErrorMessage } from "../api/auth";
 import "../styles/auth.css";
 
 const Register = () => {
   const navigate = useNavigate();
+  const from = useLocation().state?.from;
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -37,7 +39,7 @@ const Register = () => {
         email: email.trim(),
         password,
       });
-      navigate("/citizen");
+      navigate(redirectAfterLogin("citizen", from), { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, "Registration failed. Please try again."));
     } finally {
@@ -103,7 +105,10 @@ const Register = () => {
         </form>
 
         <p className="auth-switch">
-          Already have an account? <Link to="/login">Log In</Link>
+          Already have an account? <Link to="/login" state={{ from }}>Log In</Link>
+        </p>
+        <p className="auth-switch">
+          <Link to="/">&larr; Back to Home</Link>
         </p>
       </div>
     </div>

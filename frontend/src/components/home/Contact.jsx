@@ -2,7 +2,7 @@ import "../../styles/contact.css";
 
 function Contact() {
   return (
-    <section className="contact-section" id="contact">
+    <section className="contact-section">
       <div className="contact-container">
 
         <div className="contact-header">

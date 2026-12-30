@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { sanitizeDetails } from "../utils/applicationDetails.js";
 
 const APPLICATION_TYPES = [
   "Birth Certificate",
@@ -103,6 +104,13 @@ const applicationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    // Hide legacy citizenship numbers on older birth certificate records.
+    toJSON: {
+      transform: (_doc, ret) => {
+        if (ret.details) ret.details = sanitizeDetails(ret.applicationType, ret.details);
+        return ret;
+      },
+    },
   }
 );
 
