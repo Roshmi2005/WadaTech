@@ -1,4 +1,7 @@
 import express from "express";
+import mongoose from "mongoose";
+import { fileURLToPath } from "url";
+import Application from "../models/Application.js";
 import {
   submitApplication,
   saveApplication,
@@ -97,6 +100,20 @@ staffRouter.put(
 );
 
 router.use("/staff", staffRouter);
+
+// Attachments: only the owner or ward staff. Register before citizenRouter.
+router.get("/applications/:id/files/:name", async (req, res, next) => {
+  try {
+    const { id, name } = req.params;
+    const doc = mongoose.isValidObjectId(id) && (await Application.findById(id));
+    const allowed =
+      doc && (doc.citizenId.equals(req.user._id) || ["employee", "admin"].includes(req.user.role));
+    if (!allowed || !doc.attachments.includes(`/uploads/${name}`)) return res.sendStatus(404);
+    res.sendFile(name, { root: fileURLToPath(new URL("../uploads", import.meta.url)) });
+  } catch (err) {
+    next(err);
+  }
+});
 router.use(citizenRouter);
 
 export default router;

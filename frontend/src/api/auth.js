@@ -54,6 +54,9 @@ export const logout = async () => {
 };
 
 export const getApiErrorMessage = (error, fallback = "Something went wrong") => {
+  if (error.response?.status === 429) {
+    return "Too many attempts. Please try again in 15 minutes.";
+  }
   const res = error.response?.data;
   if (!res) return fallback;
   if (res.errors?.length) {

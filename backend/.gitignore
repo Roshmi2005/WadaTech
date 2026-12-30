@@ -4,4 +4,3 @@ uploads/*
 !uploads/.gitkeep
 *.log
 .DS_Store
-.README.md

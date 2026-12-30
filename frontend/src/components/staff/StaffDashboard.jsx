@@ -140,14 +140,19 @@ const StaffDashboard = () => {
                     <td className="staff-action-cell">
                       <button
                         className="approve-btn"
-                        disabled={req.status === "Approved"}
+                        disabled={req.status !== "Pending" || req.paymentStatus !== "Paid"}
+                        title={
+                          req.status === "Pending" && req.paymentStatus !== "Paid"
+                            ? "Payment must be received before approval"
+                            : undefined
+                        }
                         onClick={() => updateStatus(req._id, "Approved")}
                       >
                         Approve
                       </button>
                       <button
                         className="reject-btn"
-                        disabled={req.status === "Rejected"}
+                        disabled={req.status !== "Pending"}
                         onClick={() => updateStatus(req._id, "Rejected")}
                       >
                         Reject

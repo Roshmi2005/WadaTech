@@ -109,30 +109,30 @@ const applicationSchema = new mongoose.Schema(
 applicationSchema.index({ citizenId: 1, status: 1 });
 applicationSchema.index({ applicationType: 1, status: 1 });
 
+const Counter = mongoose.model(
+  "Counter",
+  new mongoose.Schema({ _id: String, seq: Number })
+);
+
 /**
- * Generate tracking ID in format: WARD-YYYY-XXXXX
+ * Generate tracking ID in format: WARD-YYYY-XXXXX (safe under concurrent requests)
  */
 applicationSchema.statics.generateTrackingId = async function () {
-  const year = new Date().getFullYear();
-  const prefix = `WARD-${year}-`;
+  const key = `WARD-${new Date().getFullYear()}`;
 
-  const latest = await this.findOne({
-    trackingId: new RegExp(`^${prefix}`),
-  })
+  // Never start below IDs that already exist
+  const latest = await this.findOne({ trackingId: new RegExp(`^${key}-`) })
     .sort({ trackingId: -1 })
-    .select("trackingId")
     .lean();
+  const floor = latest ? Number(latest.trackingId.split("-")[2]) : 0;
+  await Counter.updateOne({ _id: key }, { $max: { seq: floor } }, { upsert: true });
 
-  let nextNum = 1;
-  if (latest?.trackingId) {
-    const parts = latest.trackingId.split("-");
-    const lastNum = parseInt(parts[2], 10);
-    if (!Number.isNaN(lastNum)) {
-      nextNum = lastNum + 1;
-    }
-  }
-
-  return `${prefix}${String(nextNum).padStart(5, "0")}`;
+  const counter = await Counter.findOneAndUpdate(
+    { _id: key },
+    { $inc: { seq: 1 } },
+    { returnDocument: "after" }
+  );
+  return `${key}-${String(counter.seq).padStart(5, "0")}`;
 };
 
 const Application = mongoose.model("Application", applicationSchema);

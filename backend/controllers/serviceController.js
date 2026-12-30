@@ -136,10 +136,10 @@ export const editApplication = async (req, res) => {
       });
     }
 
-    if (application.status !== "Pending") {
+    if (application.status !== "Pending" || application.paymentStatus !== "Unpaid") {
       return res.status(400).json({
         success: false,
-        message: "Only Pending applications can be edited",
+        message: "Only unpaid Pending applications can be edited",
       });
     }
 
@@ -156,6 +156,7 @@ export const editApplication = async (req, res) => {
 
     if (req.body.applicationType) {
       application.applicationType = req.body.applicationType;
+      application.amount = getServiceFee(req.body.applicationType);
     }
 
     if (req.files?.length) {
@@ -199,10 +200,10 @@ export const deleteApplication = async (req, res) => {
       });
     }
 
-    if (application.status === "Approved") {
+    if (application.status === "Approved" || application.paymentStatus !== "Unpaid") {
       return res.status(400).json({
         success: false,
-        message: "Approved applications cannot be deleted",
+        message: "Approved or paid applications cannot be deleted",
       });
     }
 
@@ -354,6 +355,10 @@ export const payApplication = async (req, res) => {
         success: false,
         message: "Application not found",
       });
+    }
+
+    if (application.status === "Rejected") {
+      return res.status(400).json({ success: false, message: "Rejected applications cannot be paid" });
     }
 
     if (application.paymentStatus === "Paid") {
@@ -534,6 +539,13 @@ export const updateApplicationStatus = async (req, res) => {
         success: false,
         message: "Application not found",
       });
+    }
+
+    if (application.status !== "Pending") {
+      return res.status(400).json({ success: false, message: "Application already decided" });
+    }
+    if (status === "Approved" && application.paymentStatus !== "Paid") {
+      return res.status(400).json({ success: false, message: "Payment not received yet" });
     }
 
     application.status = status;

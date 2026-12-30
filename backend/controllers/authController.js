@@ -26,6 +26,15 @@ const loginWithRole = async (req, res, allowedRoles, label) => {
       });
     }
 
+    const isMatch = await user.comparePassword(password);
+
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
     if (!user.isActive) {
       return res.status(403).json({
         success: false,
@@ -37,15 +46,6 @@ const loginWithRole = async (req, res, allowedRoles, label) => {
       return res.status(403).json({
         success: false,
         message: `Access denied. This endpoint is for ${label} accounts only.`,
-      });
-    }
-
-    const isMatch = await user.comparePassword(password);
-
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
       });
     }
 
@@ -224,8 +224,6 @@ export const forgotPassword = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "If an account with that email exists, a reset link has been sent.",
-      // Exposed only in non-production for easier testing
-      ...(process.env.NODE_ENV !== "production" && { resetToken }),
     });
   } catch (error) {
     console.error("Forgot password error:", error);

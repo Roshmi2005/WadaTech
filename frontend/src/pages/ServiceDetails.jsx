@@ -61,6 +61,9 @@ const GENERIC_DOCUMENTS = [
 const formatDate = (value) =>
   value ? new Date(value).toLocaleDateString() : "—";
 
+const isPayable = (app) =>
+  (app.paymentStatus || "Unpaid") === "Unpaid" && app.status !== "Rejected";
+
 const ServiceDetail = () => {
   const { serviceId } = useParams();
   const navigate = useNavigate();
@@ -88,10 +91,10 @@ const ServiceDetail = () => {
     }
     const list = await getMyApplications(service.applicationType);
     setApplications(list);
-    const unpaid = list.find(
-      (app) => app.paymentStatus === "Unpaid" || !app.paymentStatus
+    const unpaid = list.filter(isPayable);
+    setSelectedAppId((current) =>
+      unpaid.some((app) => app._id === current) ? current : unpaid[0]?._id || ""
     );
-    setSelectedAppId((current) => current || unpaid?._id || "");
   };
 
   useEffect(() => {
@@ -197,9 +200,7 @@ const ServiceDetail = () => {
     }
   };
 
-  const unpaidApplications = applications.filter(
-    (app) => (app.paymentStatus || "Unpaid") === "Unpaid"
-  );
+  const unpaidApplications = applications.filter(isPayable);
   const selectedApp = applications.find((app) => app._id === selectedAppId);
 
   return (

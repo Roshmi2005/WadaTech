@@ -12,15 +12,23 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+const EXT = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "application/pdf": ".pdf",
+};
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, uploadsDir);
   },
   filename: (_req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    const ext = path.extname(file.originalname).toLowerCase();
+    const ext = EXT[file.mimetype] || ".bin";
     const base = path
-      .basename(file.originalname, ext)
+      .parse(file.originalname).name
       .replace(/[^a-zA-Z0-9_-]/g, "_")
       .slice(0, 50);
     cb(null, `${base}-${uniqueSuffix}${ext}`);
