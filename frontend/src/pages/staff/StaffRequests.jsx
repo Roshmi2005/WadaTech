@@ -25,7 +25,7 @@ const StaffRequests = () => {
       (!status || a.status === status) &&
       (!service || a.applicationType === service) &&
       (!needle ||
-        [a.trackingId, applicantName(a), a.citizenId?.name, a.citizenId?.email]
+        [a.trackingId, a.homeNumber, applicantName(a), a.citizenId?.name, a.citizenId?.email]
           .join(" ")
           .toLowerCase()
           .includes(needle))
@@ -38,7 +38,7 @@ const StaffRequests = () => {
         <input
           type="text"
           aria-label="Search requests"
-          placeholder="Search by tracking ID, name or email"
+          placeholder="Search by tracking ID, name, email or home no."
           value={query}
           onChange={(e) => setFilter("q", e.target.value)}
         />

@@ -1,12 +1,8 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getUser } from "../../utils/authStorage";
 import { homeFor } from "../../utils/routes";
 import { getStaffApplications, updateStaffApplicationStatus } from "../../api/services";
 import { getApiErrorMessage } from "../../api/auth";
-
-export const PostsContext = createContext(null);
-
-export const usePosts = () => useContext(PostsContext);
 
 export const useStaffArea = () => {
   const user = getUser() || {};

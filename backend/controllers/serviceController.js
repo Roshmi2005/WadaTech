@@ -8,6 +8,7 @@ import {
   marriageFilePaths,
   sanitizeDetails,
 } from "../utils/applicationDetails.js";
+import { buildServiceFields, serviceFilePaths } from "../utils/serviceFields.js";
 import {
   buildMarriageDetails,
   hasPartyFiles,
@@ -44,6 +45,24 @@ const misplacedFiles = [
 ];
 
 const prepareNewApplication = async (req, details, draft) => {
+  const extra = await buildServiceFields({
+    type: req.body.applicationType,
+    body: req.body,
+    details,
+    files: req.files || {},
+    draft,
+  });
+  if (extra.errors.length) return { errors: extra.errors };
+  const prepared = await prepareDetails(req, extra.details, draft);
+  if (prepared.errors) return prepared;
+  return {
+    ...prepared,
+    ...extra.fields,
+    attachments: [...prepared.attachments, ...extra.paths],
+  };
+};
+
+const prepareDetails = async (req, details, draft) => {
   const { applicationType } = req.body;
   const files = req.files || {};
   const attachments = genericAttachments(files);
@@ -84,6 +103,9 @@ export const submitApplication = async (req, res) => {
       applicationType: req.body.applicationType,
       trackingId,
       details: prepared.details,
+      homeNumber: prepared.homeNumber,
+      photo: prepared.photo,
+      birthCertificate: prepared.birthCertificate,
       attachments: prepared.attachments,
       status: "Pending",
       amount: getServiceFee(req.body.applicationType),
@@ -129,6 +151,9 @@ export const saveApplication = async (req, res) => {
       applicationType: req.body.applicationType,
       trackingId,
       details: prepared.details,
+      homeNumber: prepared.homeNumber,
+      photo: prepared.photo,
+      birthCertificate: prepared.birthCertificate,
       attachments: prepared.attachments,
       status: "Pending",
       remarks: "Draft / saved for later",
@@ -205,6 +230,18 @@ export const editApplication = async (req, res) => {
       nextType === MARRIAGE &&
       (wasStructured || typeChanged || hasMarriageParties(details) || hasPartyFiles(files));
 
+    const extra = await buildServiceFields({
+      type: nextType,
+      body: req.body,
+      details,
+      files,
+      existing: typeChanged ? null : application,
+    });
+    if (extra.errors.length) return validationFailure(res, extra.errors);
+    const oldServicePaths = serviceFilePaths(application);
+    attachments = [...attachments.filter((a) => !oldServicePaths.includes(a)), ...extra.paths];
+    details = extra.details;
+
     if (needsParties) {
       const existing = wasStructured ? application.details : null;
       const built = await buildMarriageDetails({ details, files, existing });
@@ -216,6 +253,9 @@ export const editApplication = async (req, res) => {
     } else if (hasPartyFiles(files)) {
       return validationFailure(res, misplacedFiles);
     }
+
+    removed = [...removed, ...(typeChanged ? oldServicePaths : extra.removed)];
+    application.set(extra.fields);
 
     if (req.body.applicationType) {
       application.applicationType = nextType;

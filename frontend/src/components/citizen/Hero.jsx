@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import heroImage from "../../assets/logo/citizen.jpg";
 import "../../styles/citizenHero.css";
 
-const CitizenHero = ({ userName = "Citizen", noticeCount = 3, eventCount = 2 }) => {
+const CitizenHero = ({ userName = "Citizen", noticeCount = null, eventCount = null }) => {
   return (
     <section className="citizen-hero">
       <img
@@ -18,10 +18,10 @@ const CitizenHero = ({ userName = "Citizen", noticeCount = 3, eventCount = 2 }) 
 
         <div className="citizen-hero-highlights">
           <Link to="/citizen/notices" className="citizen-highlight-pill">
-            🔔 {noticeCount} New Notices
+            🔔 {noticeCount === null ? "Notices" : `${noticeCount} Notice${noticeCount === 1 ? "" : "s"}`}
           </Link>
           <Link to="/citizen/events" className="citizen-highlight-pill">
-            📅 {eventCount} Upcoming Events
+            📅 {eventCount === null ? "Events" : `${eventCount} Upcoming Event${eventCount === 1 ? "" : "s"}`}
           </Link>
         </div>
       </div>

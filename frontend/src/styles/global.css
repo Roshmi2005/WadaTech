@@ -478,3 +478,38 @@ html {
     gap: 0;
   }
 }
+
+/* Notices and events */
+.posts-status {
+  color: #6b7280;
+  text-align: center;
+  margin: 20px auto;
+  max-width: 600px;
+}
+
+.post-meta {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.post-body {
+  color: #1e2a4a;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice-card h3,
+.post-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.event-card-list li + li {
+  margin-top: 10px;
+}
+
+.service-field input[type="file"] {
+  max-width: 100%;
+}

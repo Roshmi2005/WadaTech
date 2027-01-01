@@ -1,15 +1,15 @@
 /**
  * Optional: permanently remove legacy citizenship numbers from stored
- * birth certificate applications. The API already hides them.
+ * birth and citizenship applications. The API already hides them.
  * Usage: npm run migrate:birth
  */
 import "dotenv/config";
 import mongoose from "mongoose";
 import Application from "../models/Application.js";
-import { BIRTH, stripCitizenNumber } from "../utils/applicationDetails.js";
+import { BIRTH, CITIZENSHIP, stripCitizenNumber } from "../utils/applicationDetails.js";
 
 await mongoose.connect(process.env.MONGODB_URI);
-const records = await Application.collection.find({ applicationType: BIRTH }).toArray();
+const records = await Application.collection.find({ applicationType: { $in: [BIRTH, CITIZENSHIP] } }).toArray();
 let updated = 0;
 for (const record of records) {
   if (!record.details) continue;
@@ -19,5 +19,5 @@ for (const record of records) {
     updated += 1;
   }
 }
-console.log(`Checked ${records.length} birth certificates, updated ${updated}.`);
+console.log(`Checked ${records.length} birth and citizenship applications, updated ${updated}.`);
 await mongoose.disconnect();

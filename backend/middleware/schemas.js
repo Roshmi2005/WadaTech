@@ -97,7 +97,39 @@ const detailsField = yup
     return value !== null && typeof value === "object" && !Array.isArray(value);
   });
 
+const homeNumberField = yup.mixed().nullable().optional();
+
+export const homeNumberSchema = yup
+  .string()
+  .trim()
+  .required("Home number is required")
+  .matches(
+    /^[A-Za-z0-9][A-Za-z0-9/ -]{0,19}$/,
+    'Home number must be 1-20 characters using letters, digits, "-", "/" or spaces'
+  );
+
+export const postSchema = yup.object({
+  type: yup.string().required("Type is required").oneOf(["notice", "event"], "Type must be notice or event"),
+  title: yup
+    .string()
+    .trim()
+    .required("Title is required")
+    .min(3, "Title must be at least 3 characters")
+    .max(120, "Title cannot exceed 120 characters"),
+  date: yup
+    .string()
+    .required("Date is required")
+    .test("valid-date", "Date must be a valid YYYY-MM-DD date", (value) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+      const parsed = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+    }),
+  description: yup.string().trim().max(1000, "Description cannot exceed 1000 characters").default(""),
+});
+
 export const applicationSchema = yup.object({
+  homeNumber: homeNumberField,
+  home_number: homeNumberField,
   applicationType: yup
     .string()
     .required("Application type is required")
@@ -106,6 +138,8 @@ export const applicationSchema = yup.object({
 });
 
 export const editApplicationSchema = yup.object({
+  homeNumber: homeNumberField,
+  home_number: homeNumberField,
   details: yup
     .mixed()
     .optional()

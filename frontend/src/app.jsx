@@ -94,6 +94,7 @@ function App() {
               </Route>
             );
           })}
+        <Route path="/citizenship-certificate" element={<Navigate to="/nagarita" replace />} />
         <Route path="/complaints" element={<Navigate to="/inquiries" replace />} />
 
         <Route element={<RequireRole roles={["citizen"]} />}>

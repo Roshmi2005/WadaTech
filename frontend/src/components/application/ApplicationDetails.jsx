@@ -1,5 +1,5 @@
 import { DocumentList, PhotoView } from "./FileViews";
-import { PARTIES, PARTY_FIELDS, detailRows, formatDate, hasParties } from "../../data/applicationForms";
+import { CITIZENSHIP, CITIZENSHIP_FILES, HOME_TAX, homeNumberOf, PARTIES, PARTY_FIELDS, detailRows, formatDate, hasParties } from "../../data/applicationForms";
 
 const Rows = ({ rows }) => (
   <dl className="detail-rows">
@@ -16,7 +16,10 @@ const Rows = ({ rows }) => (
 const ApplicationDetails = ({ application }) => {
   const { _id, details = {} } = application;
   const structured = hasParties(application);
-  const partyPaths = structured
+  const isCitizenship = application.applicationType === CITIZENSHIP;
+  const partyPaths = isCitizenship
+    ? CITIZENSHIP_FILES.map(({ name }) => application[name]?.path).filter(Boolean)
+    : structured
     ? PARTIES.flatMap(({ key }) =>
         [details[key]?.photo, ...(details[key]?.documents || [])].filter(Boolean).map((f) => f.path)
       )
@@ -33,6 +36,7 @@ const ApplicationDetails = ({ application }) => {
         rows={[
           ["Tracking ID", application.trackingId],
           ["Service", application.applicationType],
+          ...(application.applicationType === HOME_TAX ? [["Home No.", homeNumberOf(application)]] : []),
           ["Submitted On", formatDate(application.createdAt)],
           ["Status", application.status],
           ["Fee", `NPR ${application.amount || 0}`],
@@ -69,6 +73,26 @@ const ApplicationDetails = ({ application }) => {
         <>
           <h3>{structured ? "Other Information" : "Applicant Details"}</h3>
           <Rows rows={rows} />
+        </>
+      )}
+
+      {isCitizenship && (
+        <>
+          <h3>Applicant Photo</h3>
+          {application.photo ? (
+            <>
+              <PhotoView file={application.photo} applicationId={_id} alt="Applicant photo" />
+              <DocumentList files={[application.photo]} applicationId={_id} />
+            </>
+          ) : (
+            <p className="muted">No photo was uploaded with this application.</p>
+          )}
+          <h3>Birth Certificate</h3>
+          {application.birthCertificate ? (
+            <DocumentList files={[application.birthCertificate]} applicationId={_id} />
+          ) : (
+            <p className="muted">No birth certificate was uploaded with this application.</p>
+          )}
         </>
       )}
 

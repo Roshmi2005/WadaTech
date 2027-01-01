@@ -234,12 +234,24 @@ Logout adds the current token to an in-memory blacklist.
 | trackingId | String | unique, e.g. `WARD-2026-00001` |
 | status | Enum | `Pending`, `Approved`, `Rejected` |
 | details | Mixed | Dynamic form data |
+| homeNumber | String \| null | Home Tax only; null on older records |
+| photo, birthCertificate | Object \| null | Nagarita only: `{ path, name, mimeType, size }` |
 | attachments | [String] | File paths |
 | remarks | String | |
 | isDeleted | Boolean | soft delete |
 
 **Application types:**  
-`Birth Certificate`, `Death Certificate`, `Marriage Certificate`, `Migration Certificate`, `Recommendation Letter`, `Character Certificate`
+`Birth Certificate`, `Death Certificate`, `Marriage Certificate`, `Migration Certificate`, `Recommendation Letter`, `Character Certificate`, `Home Tax`, `Nagarita`, `NID`
+
+### Post (notices and events)
+
+| Field | Type | Notes |
+|-------|------|-------|
+| type | Enum | `notice`, `event` |
+| title | String | 3-120 chars |
+| date | String | `YYYY-MM-DD` |
+| description | String | optional, max 1000 |
+| createdBy | ObjectId → User | |
 
 ### Complaint
 
@@ -644,7 +656,11 @@ All routes require **Bearer JWT** + role **`citizen`**.
 
 Also creates a notification for the citizen.
 
-**Birth Certificate:** citizenship number fields in `details` are dropped on write and hidden in responses. `npm run migrate:birth` optionally removes them from stored records.
+**Birth Certificate and Nagarita:** citizenship number fields in `details` are dropped on write and hidden in responses. `npm run migrate:birth` optionally removes them from stored records.
+
+**Nagarita (citizenship):** submit as multipart with required `photo` (JPEG, PNG, WebP) and `birthCertificate` (PDF, JPEG, PNG, WebP), max 5 MB each.
+
+**Home Tax:** `homeNumber` (or `home_number`) is required on create, 1-20 characters. It may be sent at the top level or inside `details`. On edit, omitting it keeps the stored value, which may be null on older records.
 
 **Marriage Certificate:** submit as multipart. `details` is a JSON string:
 
@@ -787,6 +803,16 @@ Optional multipart `attachments` to append files.
 | `PUT /api/services/staff/applications/:id/status` | Employee, admin |
 | `PUT /api/services/staff/applications/:id/confirm-payment` | Employee, admin |
 | `GET /api/services/staff/users` | Admin |
+
+---
+
+#### Notices and Events — `/api/posts`
+
+| Method / URL | Access |
+|--|--|
+| `GET /api/posts` (optional `?type=notice\|event`) | Any signed-in user |
+| `POST /api/posts` with `{ type, title, date, description }` | Employee, admin |
+| `DELETE /api/posts/:id` | Employee, admin |
 
 ---
 

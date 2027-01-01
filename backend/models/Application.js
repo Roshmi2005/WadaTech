@@ -33,6 +33,11 @@ const SERVICE_FEES = {
 export const getServiceFee = (applicationType) =>
   SERVICE_FEES[applicationType] ?? 100;
 
+const storedFileSchema = new mongoose.Schema(
+  { path: String, name: String, mimeType: String, size: Number },
+  { _id: false }
+);
+
 const applicationSchema = new mongoose.Schema(
   {
     citizenId: {
@@ -64,6 +69,15 @@ const applicationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    // Home Tax only. Null on records created before this field existed.
+    homeNumber: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    // Citizenship (Nagarita) only. Null on older records.
+    photo: { type: storedFileSchema, default: null },
+    birthCertificate: { type: storedFileSchema, default: null },
     attachments: {
       type: [String],
       default: [],
@@ -104,7 +118,7 @@ const applicationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    // Hide legacy citizenship numbers on older birth certificate records.
+    // Hide legacy citizenship numbers on older birth and citizenship records.
     toJSON: {
       transform: (_doc, ret) => {
         if (ret.details) ret.details = sanitizeDetails(ret.applicationType, ret.details);

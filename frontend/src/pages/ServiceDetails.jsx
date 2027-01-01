@@ -3,14 +3,17 @@ import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router
 import { RoleNavbar } from "../components/layout/Layout";
 import Breadcrumbs from "../components/layout/Breadcrumbs";
 import MarriageForm from "../components/application/MarriageForm";
+import ServiceForm from "../components/application/ServiceForm";
 import ApplicationDetails from "../components/application/ApplicationDetails";
 import NotFound from "./NotFound";
 import { servicePath } from "../data/Services";
 import {
+  CITIZENSHIP,
+  HOME_TAX,
   MARRIAGE,
+  homeNumberOf,
   applicantName,
   documentsFor,
-  fieldsFor,
   formatDate,
   hasParties,
 } from "../data/applicationForms";
@@ -19,7 +22,6 @@ import { currentUser, homeFor } from "../utils/routes";
 import {
   getApplication,
   getMyApplications,
-  submitApplication,
   payApplication,
 } from "../api/services";
 import { getApiErrorMessage } from "../api/auth";
@@ -56,6 +58,12 @@ const GENERIC_PROCEDURE = [
   "Track your application status anytime from the 'Track Applications' tab.",
 ];
 
+const CITIZENSHIP_PROCEDURE = [
+  "Open the 'Application Form' tab and fill it out with accurate details.",
+  "Upload a recent passport-size photo and a copy of your birth certificate.",
+  ...GENERIC_PROCEDURE.slice(1),
+];
+
 const isPayable = (app) =>
   (app.paymentStatus || "Unpaid") === "Unpaid" && app.status !== "Rejected";
 
@@ -87,12 +95,12 @@ const Instructions = ({ service, base }) => {
     <div className="service-card">
       <h2>Procedure</h2>
       <ol>
-        {GENERIC_PROCEDURE.map((step, i) => (
+        {(service.applicationType === CITIZENSHIP ? CITIZENSHIP_PROCEDURE : GENERIC_PROCEDURE).map((step, i) => (
           <li key={i}>{step}</li>
         ))}
       </ol>
 
-      <h2>Documents You May Need</h2>
+      <h2>{service.applicationType === CITIZENSHIP ? "Required Documents" : "Documents You May Need"}</h2>
       <ul>
         {documentsFor(service.applicationType).map((doc, i) => (
           <li key={i}>{doc}</li>
@@ -117,10 +125,6 @@ const Instructions = ({ service, base }) => {
 
 const ApplyForm = ({ service, base }) => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ details: "" });
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const fields = fieldsFor(service.applicationType);
   const isMarriage = service.applicationType === MARRIAGE;
 
   const goToPayment = (application) =>
@@ -131,64 +135,13 @@ const ApplyForm = ({ service, base }) => {
       },
     });
 
-  const handleFieldChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setSubmitting(true);
-    try {
-      const details = { details: formData.details };
-      fields.forEach(({ name }) => {
-        if (formData[name] !== undefined) details[name] = formData[name];
-      });
-      goToPayment(await submitApplication({ applicationType: service.applicationType, details }));
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Could not submit application."));
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className={isMarriage ? "service-card wide" : "service-card"}>
       <h2>Application Form</h2>
-      {error && <p className="service-error">{error}</p>}
       {isMarriage ? (
         <MarriageForm onSaved={goToPayment} />
       ) : (
-        <form onSubmit={handleSubmit} className="service-form">
-          {fields.map((field) => (
-            <div className="service-field" key={field.name}>
-              <label htmlFor={field.name}>{field.label}</label>
-              <input
-                id={field.name}
-                name={field.name}
-                type={field.type}
-                value={formData[field.name] || ""}
-                onChange={handleFieldChange}
-                required={!field.optional}
-              />
-            </div>
-          ))}
-
-          <div className="service-field">
-            <label htmlFor="details">Additional Details</label>
-            <textarea
-              id="details"
-              name="details"
-              rows={4}
-              placeholder={`Anything specific about your ${service.title.toLowerCase()} request`}
-              value={formData.details || ""}
-              onChange={handleFieldChange}
-            />
-          </div>
-
-          <button type="submit" className="service-submit-btn" disabled={submitting}>
-            {submitting ? "Submitting..." : "Submit Application"}
-          </button>
-        </form>
+        <ServiceForm service={service} onSaved={goToPayment} />
       )}
     </div>
   );
@@ -196,6 +149,7 @@ const ApplyForm = ({ service, base }) => {
 
 const Payment = ({ service, base }) => {
   const { state } = useLocation();
+  const isHomeTax = service.applicationType === HOME_TAX;
   const { applications, loadError, loading, reload } = useApplications(service.applicationType);
   const [error, setError] = useState("");
   const [chosenId, setSelectedAppId] = useState(state?.applicationId || "");
@@ -250,6 +204,7 @@ const Payment = ({ service, base }) => {
               : "Cash payment selected"}
           </strong>
           <p>Tracking ID: {receipt.trackingId}</p>
+          {isHomeTax && <p>Home No.: {homeNumberOf(receipt)}</p>}
           <p>Method: {receipt.paymentMethod}</p>
           <p>Amount: NPR {receipt.amount}</p>
           {receipt.transactionId && <p>Reference: {receipt.transactionId}</p>}
@@ -280,7 +235,8 @@ const Payment = ({ service, base }) => {
               <option value="">Select application</option>
               {unpaidApplications.map((app) => (
                 <option key={app._id} value={app._id}>
-                  {app.trackingId} · {formatDate(app.createdAt)} · NPR{" "}
+                  {app.trackingId} · {isHomeTax && `Home No. ${homeNumberOf(app)} · `}
+                  {formatDate(app.createdAt)} · NPR{" "}
                   {app.amount || service.fee}
                 </option>
               ))}
@@ -359,6 +315,7 @@ const Payment = ({ service, base }) => {
 };
 
 const TrackList = ({ service, base }) => {
+  const isHomeTax = service.applicationType === HOME_TAX;
   const { applications, loadError, loading } = useApplications(service.applicationType);
   return (
     <div className="service-card wide">
@@ -375,6 +332,7 @@ const TrackList = ({ service, base }) => {
               <tr>
                 <th>Tracking ID</th>
                 <th>Applicant</th>
+                {isHomeTax && <th>Home No.</th>}
                 <th>Submitted On</th>
                 <th>Status</th>
                 <th>Payment</th>
@@ -387,6 +345,7 @@ const TrackList = ({ service, base }) => {
                 <tr key={app._id}>
                   <td>{app.trackingId}</td>
                   <td>{applicantName(app) || "—"}</td>
+                  {isHomeTax && <td>{homeNumberOf(app)}</td>}
                   <td>{formatDate(app.createdAt)}</td>
                   <td>
                     <span className={`track-status track-${(app.status || "pending").toLowerCase()}`}>
@@ -443,8 +402,9 @@ const TrackDetail = ({ service, base, id }) => {
   if (error) return <p className="service-error">{error}</p>;
   if (!application) return <p>Loading application...</p>;
 
+  const EditForm = hasParties(application) ? MarriageForm : ServiceForm;
   const canEdit =
-    hasParties(application) &&
+    (hasParties(application) || [HOME_TAX, CITIZENSHIP].includes(application.applicationType)) &&
     application.status === "Pending" &&
     application.paymentStatus === "Unpaid";
 
@@ -455,7 +415,8 @@ const TrackDetail = ({ service, base, id }) => {
       </h2>
       {message && <p className="service-success no-print">{message}</p>}
       {editing ? (
-        <MarriageForm
+        <EditForm
+          service={service}
           application={application}
           onCancel={() => setEditing(false)}
           onSaved={(updated) => {

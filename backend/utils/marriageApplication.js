@@ -9,7 +9,7 @@ import {
 
 const LABELS = { male: "Male", female: "Female" };
 
-const toStoredFile = (file) => ({
+export const toStoredFile = (file) => ({
   path: `/uploads/${file.filename}`,
   name: Buffer.from(file.originalname, "latin1").toString("utf8").slice(0, 200),
   mimeType: file.mimetype,
@@ -17,7 +17,7 @@ const toStoredFile = (file) => ({
 });
 
 export const hasPartyFiles = (files = {}) =>
-  Object.keys(files).some((field) => field !== "attachments" && files[field]?.length);
+  PARTIES.some((party) => files[`${party}Photo`]?.length || files[`${party}Documents`]?.length);
 
 /**
  * Validate both parties and merge uploaded files.

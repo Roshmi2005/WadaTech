@@ -1,4 +1,4 @@
-import { PARTIES, PARTY_FIELDS, applicantName, detailRows, hasParties } from "../data/applicationForms";
+import { CITIZENSHIP, CITIZENSHIP_FILES, HOME_TAX, PARTIES, PARTY_FIELDS, applicantName, detailRows, hasParties } from "../data/applicationForms";
 
 const cell = (value) => {
   let text = String(value ?? "");
@@ -16,7 +16,17 @@ const partyColumns = PARTIES.flatMap(({ key, label }) => [
 ]);
 
 export const exportApplicationsCsv = (applications, filename = "applications.csv") => {
-  const extra = applications.some(hasParties) ? partyColumns : [];
+  const extra = [
+    ...(applications.some((a) => a.applicationType === HOME_TAX)
+      ? [["Home No.", (a) => a.homeNumber]]
+      : []),
+    ...(applications.some((a) => a.applicationType === CITIZENSHIP)
+      ? CITIZENSHIP_FILES.map(({ name, label }) => [label, (a) => (a[name] ? fileLabel(a[name]) : "")])
+      : []),
+    ...(applications.some(hasParties)
+      ? partyColumns.map(([title, get]) => [title, (a) => (hasParties(a) ? get(a.details) : "")])
+      : []),
+  ];
   const header = [
     "Tracking ID",
     "Service",
@@ -47,7 +57,7 @@ export const exportApplicationsCsv = (applications, filename = "applications.csv
     app.transactionId,
     app.remarks,
     detailRows(app).map(([k, v]) => `${k}: ${v}`).join("; "),
-    ...extra.map(([, get]) => (hasParties(app) ? get(app.details) : "")),
+    ...extra.map(([, get]) => get(app)),
   ]);
   const csv = [header, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));

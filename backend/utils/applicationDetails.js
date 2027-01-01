@@ -1,5 +1,7 @@
 export const BIRTH = "Birth Certificate";
 export const MARRIAGE = "Marriage Certificate";
+export const CITIZENSHIP = "Nagarita";
+export const HOME_TAX = "Home Tax";
 export const PARTIES = ["male", "female"];
 export const MAX_PARTY_DOCUMENTS = 5;
 
@@ -9,7 +11,7 @@ const CITIZEN_NUMBER_KEY = /^(citizen(ship)?)(card|cert(ificate)?)?(id|no|num|nu
 export const isCitizenNumberKey = (key) =>
   CITIZEN_NUMBER_KEY.test(String(key).replace(/[\s_.-]/g, ""));
 
-/** Birth certificates never carry a citizenship number. */
+/** Remove every citizenship number key from a details object. */
 export const stripCitizenNumber = (value) => {
   if (Array.isArray(value)) return value.map(stripCitizenNumber);
   if (!value || typeof value !== "object" || value instanceof Date) return value;
@@ -20,8 +22,11 @@ export const stripCitizenNumber = (value) => {
   );
 };
 
+/** Birth and citizenship applications never carry a citizenship number. */
 export const sanitizeDetails = (applicationType, details) =>
-  applicationType === BIRTH ? stripCitizenNumber(details) : details;
+  applicationType === BIRTH || applicationType === CITIZENSHIP
+    ? stripCitizenNumber(details)
+    : details;
 
 export const hasMarriageParties = (details) =>
   PARTIES.some((party) => details?.[party] && typeof details[party] === "object");

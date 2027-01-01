@@ -1,27 +1,20 @@
-import { useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import "../../styles/staffDashboard.css";
 import "../../styles/serviceDetail.css";
 import StaffNavbar from "./StaffNavbar";
 import Breadcrumbs from "../layout/Breadcrumbs";
-import { PostsContext, useStaffArea } from "./useStaff";
-import { applicantName, formatDate } from "../../data/applicationForms";
-
-const initialPosts = [
-  { id: 1, type: "notice", title: "Office closed on Sept 3", date: "2026-09-03", description: "Closed for maintenance." },
-  { id: 2, type: "event", title: "Ward Health Camp", date: "2026-09-05", description: "Free health checkup for all citizens." },
-];
+import { useStaffArea } from "./useStaff";
+import { HOME_TAX, applicantName, formatDate, homeNumberOf } from "../../data/applicationForms";
 
 /** Layout shared by the /staff and /admin areas. */
 export const StaffLayout = () => {
-  const posts = useState(initialPosts);
   return (
-    <PostsContext.Provider value={posts}>
+    <>
       <StaffNavbar />
       <main className="page-main">
         <Outlet />
       </main>
-    </PostsContext.Provider>
+    </>
   );
 };
 
@@ -66,6 +59,7 @@ export const DecisionButtons = ({ app, onDecide, busy = false }) => (
 
 export const RequestsTable = ({ applications, onDecide }) => {
   const { base } = useStaffArea();
+  const showHome = applications.some((a) => a.applicationType === HOME_TAX);
   return (
     <div className="staff-table-wrap">
       <table className="staff-table">
@@ -73,6 +67,7 @@ export const RequestsTable = ({ applications, onDecide }) => {
           <tr>
             <th>Applicant</th>
             <th>Service</th>
+            {showHome && <th>Home No.</th>}
             <th>Tracking ID</th>
             <th>Date</th>
             <th>Payment</th>
@@ -85,6 +80,7 @@ export const RequestsTable = ({ applications, onDecide }) => {
             <tr key={req._id}>
               <td>{applicantName(req) || req.citizenId?.name || "Citizen"}</td>
               <td>{req.applicationType}</td>
+              {showHome && <td>{req.applicationType === HOME_TAX ? homeNumberOf(req) : "—"}</td>}
               <td>{req.trackingId}</td>
               <td>{formatDate(req.createdAt)}</td>
               <td>{req.paymentStatus || "Unpaid"}</td>

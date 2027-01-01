@@ -6,11 +6,17 @@ export const getMyApplications = async (applicationType) => {
   return data.data.applications;
 };
 
-export const submitApplication = async ({ applicationType, details }) => {
+export const submitApplication = async ({ applicationType, details, homeNumber }) => {
   const { data } = await api.post("/api/services/applications", {
     applicationType,
     details,
+    homeNumber,
   });
+  return data.data.application;
+};
+
+export const updateApplication = async (id, payload) => {
+  const { data } = await api.put(`/api/services/applications/${id}`, payload);
   return data.data.application;
 };
 

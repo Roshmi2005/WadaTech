@@ -42,7 +42,7 @@ const services = [
     applicationType: "Nagarita",
     fee: 50,
     description:
-      "Get information and assistance for citizenship registration and related ward services.",
+      "Apply for a citizenship certificate (Nagarita) through your ward office.",
   },
   {
     title: "NID",

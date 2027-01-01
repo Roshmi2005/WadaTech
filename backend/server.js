@@ -10,6 +10,7 @@ import serviceRoutes from "./routes/serviceRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import postRoutes from "./routes/postRoutes.js";
 
 
 const app = express();
@@ -48,6 +49,7 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/posts", postRoutes);
 
 // 404 handler
 app.use((req, res) => {

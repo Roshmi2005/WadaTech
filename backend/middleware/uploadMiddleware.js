@@ -104,8 +104,8 @@ export const handleUploadError = (err, _req, res, next) => {
   next();
 };
 
-const PARTY_PHOTO_FIELDS = ["malePhoto", "femalePhoto"];
-const PARTY_DOC_FIELDS = ["maleDocuments", "femaleDocuments"];
+const PARTY_PHOTO_FIELDS = ["malePhoto", "femalePhoto", "photo"];
+const PARTY_DOC_FIELDS = ["maleDocuments", "femaleDocuments", "birthCertificate"];
 const PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const DOCUMENT_TYPES = [...PHOTO_TYPES, "application/pdf"];
 
@@ -135,7 +135,7 @@ export const removeUploads = (paths = []) => {
 
 const applicationUpload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024, files: 17 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 19 },
   fileFilter: (req, file, cb) => {
     if (PARTY_PHOTO_FIELDS.includes(file.fieldname)) {
       return PHOTO_TYPES.includes(file.mimetype)
@@ -152,10 +152,10 @@ const applicationUpload = multer({
 }).fields([
   { name: "attachments", maxCount: 5 },
   ...PARTY_PHOTO_FIELDS.map((name) => ({ name, maxCount: 1 })),
-  ...PARTY_DOC_FIELDS.map((name) => ({ name, maxCount: 5 })),
+  ...PARTY_DOC_FIELDS.map((name) => ({ name, maxCount: name === "birthCertificate" ? 1 : 5 })),
 ]);
 
-/** Multipart handling for applications, including per-party marriage files. */
+/** Multipart handling for applications, including marriage and citizenship files. */
 export const uploadApplicationFiles = (req, res, next) =>
   applicationUpload(req, res, (err) => {
     if (err) return handleUploadError(err, req, res, next);

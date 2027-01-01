@@ -174,10 +174,13 @@ Cash payments stay **Pending** until staff confirm them.
 3. In **Requests**, click **Review** to see the full application and its files, then approve or reject it
 4. In **Payments**, confirm cash payments
 
-## Certificates
+## Service-specific rules
 
-- **Birth Certificate** applications do not collect a citizenship number. The API ignores that field on new submissions and hides it on older records. To delete it permanently from the database, run `npm run migrate:birth` in `backend/`.
+- **Birth Certificate** and **Nagarita** (citizenship) applications do not collect a citizenship number. The API ignores that field on new submissions and hides it on older records. To delete it permanently from the database, run `npm run migrate:birth` in `backend/`.
 - **Marriage Certificate** applications require a full name, citizenship number, phone, email, and photo for both the male and female applicant. Each may attach up to 5 PDF or image documents. Citizens can edit the application and replace files while it is pending and unpaid.
+- **Nagarita** applications require an applicant photo and a birth certificate (PDF or image). `/citizenship-certificate` redirects to `/nagarita`.
+- **Home Tax** applications require a home number. Older records show "Not provided" until the citizen edits them.
+- Notices and events posted by staff are saved in MongoDB and shown to all citizens.
 
 ## Service fees (NPR)
 
@@ -222,6 +225,7 @@ Old `/citizen/services/:serviceId` links and section anchors redirect to the mat
 | `/api/complaints` | Complaints |
 | `/api/feedback` | Feedback |
 | `/api/notifications` | Notifications |
+| `/api/posts` | Notices and events |
 
 Protected routes require:
 
