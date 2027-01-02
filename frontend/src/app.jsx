@@ -8,6 +8,7 @@ import ServiceDetail from "./pages/ServiceDetails";
 import Complaint from "./pages/Complaint";
 import NotFound from "./pages/NotFound";
 import ScrollToTop from "./components/ScrollToTop";
+import WardAssistant from "./components/application/WardAssistant";
 import RequireRole from "./components/layout/RequireRole";
 import { CitizenLayout, PublicLayout, SectionPage } from "./components/layout/Layout";
 import Services from "./components/home/Services";
@@ -118,6 +119,7 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <WardAssistant />
     </BrowserRouter>
   );
 }

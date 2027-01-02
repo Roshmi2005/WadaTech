@@ -62,19 +62,27 @@ def embed(texts, prefix):
 
 
 def retrieve(collection, question, service, k=TOP_K):
-    """Top-k chunks for this service or 'general', closest first."""
+    """Closest chunks for this service, then one general chunk if it also matches."""
     result = collection.query(
         query_embeddings=embed([question], "query: "),
-        n_results=k,
+        n_results=max(k * 2, 8),
         where={"service": {"$in": [service, GENERAL]}},
         include=["documents", "metadatas", "distances"],
     )
-    return [
+    hits = [
         {"text": text, "distance": dist, **meta}
         for text, meta, dist in zip(
             result["documents"][0], result["metadatas"][0], result["distances"][0]
         )
     ]
+    service_hits = [hit for hit in hits if hit["service"] == service]
+    general_hits = [hit for hit in hits if hit["service"] == GENERAL]
+    if service_hits:
+        chosen = service_hits[: max(k - 1, 1)]
+        if general_hits:
+            chosen.append(general_hits[0])
+        return chosen[:k]
+    return general_hits[:k]
 
 
 def count_tokens(text):

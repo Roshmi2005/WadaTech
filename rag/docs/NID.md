@@ -1,0 +1,25 @@
+# NID (राष्ट्रिय परिचयपत्र)
+
+## What is NID / राष्ट्रिय परिचयपत्र भनेको के हो
+
+NID is the National Identity Card service. On WadaTech, a citizen can get information and assistance for National Identity Card services through the ward, apply online, pay the fee, and track the application. NID vaneko National Identity Card, arthnat राष्ट्रिय परिचयपत्र ho. WadaTech ma citizen le NID sewa ko lagi online apply garna sakinchha.
+
+NID भनेको राष्ट्रिय परिचयपत्र सेवा हो। WadaTech मा नागरिकले राष्ट्रिय परिचयपत्र सेवाका लागि अनलाइन आवेदन दिन सक्छन्।
+
+## How to apply for NID / राष्ट्रिय परिचयपत्रका लागि आवेदन दिने तरिका
+
+To apply for NID on WadaTech, log in as a citizen and open NID. Open the Application Form tab and fill it out with accurate details: full name, citizenship number, phone number, ward number, and email if you have one. You can add additional details about the request. Submit the form and note the tracking ID. Pay the service fee, then track the application from the Track Applications tab.
+
+WadaTech मा राष्ट्रिय परिचयपत्रका लागि नागरिकको रूपमा लग इन गर्नुहोस् र NID खोल्नुहोस्। Application Form ट्याब खोलेर सही विवरण भर्नुहोस्: पूरा नाम, नागरिकता नम्बर, फोन नम्बर, वडा नम्बर, र इमेल भए त्यो पनि। अनुरोधबारे थप विवरण लेख्न सकिन्छ। फारम बुझाएपछि ट्र्याकिङ आईडी टिप्नुहोस्। सेवा शुल्क तिरेर Track Applications ट्याबबाट आवेदन हेर्नुहोस्।
+
+## Documents needed for NID / राष्ट्रिय परिचयपत्रका लागि चाहिने कागजात
+
+The NID page lists these documents you may need: a citizenship certificate, a recent passport-size photo, and any supporting documents relevant to the request. The online form asks for full name, citizenship number, phone number, ward number, and optional email.
+
+NID पृष्ठमा यी कागजात चाहिन सक्ने लेखिएको छ: नागरिकता प्रमाणपत्र, हालैको पासपोर्ट साइज फोटो, र अनुरोधसँग सम्बन्धित सहयोगी कागजात। अनलाइन फारममा पूरा नाम, नागरिकता नम्बर, फोन नम्बर, वडा नम्बर र वैकल्पिक इमेल मागिन्छ।
+
+## Fee for NID / राष्ट्रिय परिचयपत्रको शुल्क
+
+The fee for NID is NPR 100. Pay on the Payment tab with eSewa, Khalti, or cash at the ward office. For cash, choose Cash at Ward Office, pay at the ward office, and show the tracking ID. Staff confirm the cash payment later.
+
+राष्ट्रिय परिचयपत्रको शुल्क रु. १०० हो। Payment ट्याबमा eSewa, Khalti, वा वडा कार्यालयमा नगदबाट तिर्न सकिन्छ। नगदका लागि Cash at Ward Office छानेर वडा कार्यालयमा तिर्नुहोस् र ट्र्याकिङ आईडी देखाउनुहोस्। कर्मचारीले पछि नगद भुक्तानी पुष्टि गर्छन्।

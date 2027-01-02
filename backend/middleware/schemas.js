@@ -294,6 +294,18 @@ export const staffApplicationStatusSchema = yup.object({
   remarks: yup.string().trim().max(500, "Remarks cannot exceed 500 characters"),
 });
 
+export const assistantAskSchema = yup.object({
+  question: yup
+    .string()
+    .trim()
+    .required("Question is required")
+    .max(500, "Question cannot exceed 500 characters"),
+  service: yup
+    .string()
+    .required("Service is required")
+    .oneOf(APPLICATION_TYPES, `Service must be one of: ${APPLICATION_TYPES.join(", ")}`),
+});
+
 export const mongoIdParamSchema = yup.object({
   id: yup
     .string()

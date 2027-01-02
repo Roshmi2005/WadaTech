@@ -11,6 +11,7 @@ import complaintRoutes from "./routes/complaintRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
+import assistantRoutes from "./routes/assistantRoutes.js";
 
 
 const app = express();
@@ -50,6 +51,7 @@ app.use("/api/complaints", complaintRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/posts", postRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -60,6 +62,14 @@ app.use((req, res) => {
 });
 
 // Global error handler
+app.use((err, req, res, next) => {
+  // A JSON parse error can include part of the request body.
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({ success: false, message: "Invalid request body" });
+  }
+  next(err);
+});
+
 app.use((err, _req, res, _next) => {
   console.error("Unhandled error:", err);
   res.status(err.statusCode || 500).json({

@@ -49,5 +49,5 @@ curl -s http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
 
 - `docs/<applicationType>.md` must use an exact name from `APPLICATION_TYPES` in `backend/models/Application.js`.
 - `docs/general/*.md` applies to every service.
-- Replace the files marked `SAMPLE` with real guidance before use.
+- Keep the guides aligned with the citizen application forms, fees, and payment steps in the app.
 - Never put citizen data, applications, or uploads in `docs/`.
